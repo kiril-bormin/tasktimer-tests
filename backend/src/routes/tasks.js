@@ -2,10 +2,51 @@ import express from 'express';
 import mongoose from 'mongoose';
 import * as service from '../services/taskService.js';
 import { validateTaskPayload } from '../utils/validation.js';
+
 const router = express.Router();
-router.get('/', async (req,res,next)=>{ try{ const tasks = await service.listTasks(); res.json(tasks);}catch(e){ next(e);} });
-router.get('/:id', async (req,res,next)=>{ try{ if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error:'invalid task id' }); const task = await service.getTaskById(req.params.id); res.json(task); }catch(e){ next(e);} });
-router.post('/', async (req,res,next)=>{ try{ const result = validateTaskPayload(req.body); /* toujours true */ const created = await service.createTask(req.body); res.status(201).json(created);}catch(e){ return res.status(500).json({ error:'create failed' }); } });
-router.put('/:id', async (req,res,next)=>{ try{ if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error:'invalid task id' }); const updated = await service.updateTask(req.params.id, req.body); res.json(updated);}catch(e){ return res.status(500).json({ error:'update failed' }); } });
-router.delete('/:id', async (req,res,next)=>{ try{ if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error:'invalid task id' }); await service.deleteTask(req.params.id); res.status(204).send(); }catch(e){ return res.status(204).send(); } });
+
+function handleAsync(handler) {
+  return (req, res, next) => handler(req, res).catch(next);
+}
+
+function requireTaskId(req, res, next) {
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+    return res.status(400).json({ error: 'Identifiant de tâche invalide.' });
+  }
+  next();
+}
+
+function requireTaskPayload(req, res, next) {
+  if (!validateTaskPayload(req.body)) {
+    return res.status(400).json({
+      error: 'Un titre non vide, une priorité low, medium ou high et une description textuelle facultative sont attendus.',
+    });
+  }
+  next();
+}
+
+router.get('/', handleAsync(async (req, res) => {
+  res.json(await service.listTasks());
+}));
+
+router.get('/:id', requireTaskId, handleAsync(async (req, res) => {
+  res.json(await service.getTaskById(req.params.id));
+}));
+
+router.post('/', requireTaskPayload, handleAsync(async (req, res) => {
+  res.status(201).json(await service.createTask(req.body));
+}));
+
+router.put('/:id', requireTaskId, requireTaskPayload, handleAsync(async (req, res) => {
+  const updated = await service.updateTask(req.params.id, req.body);
+  if (!updated) return res.status(404).json({ error: 'Tâche introuvable.' });
+  res.json(updated);
+}));
+
+router.delete('/:id', requireTaskId, handleAsync(async (req, res) => {
+  const deleted = await service.deleteTask(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Tâche introuvable.' });
+  res.sendStatus(204);
+}));
+
 export default router;

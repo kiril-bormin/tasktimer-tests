@@ -1,0 +1,523 @@
+11.12.2026 | Version initiale bd04726 | API et contrôle des entrées
+
+Dossier backend
+$ node --test tests/api.test.js
+Statut : échec attendu sur la version initiale (4 réussites, 13 échecs).
+
+TAP version 13
+# GET /api/tasks 200 11.635 ms - 2
+# GET /api/tasks 200 2.720 ms - 173
+# Subtest: API-01 · liste vide puis liste avec T1
+ok 1 - API-01 · liste vide puis liste avec T1
+  ---
+  duration_ms: 388.756663
+  type: 'test'
+  ...
+# POST /api/tasks 500 13.373 ms - 25
+# Subtest: API-02 · création valide et valeurs enregistrées
+not ok 2 - API-02 · création valide et valeurs enregistrées
+  ---
+  duration_ms: 26.543012
+  type: 'test'
+  location: 'backend/tests/api.test.js:39:1'
+  failureType: 'testCodeFailure'
+  error: 'expected 201 "Created", got 500 "Internal Server Error"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/api.test.js:44:6)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+    Test._assertStatus (backend/node_modules/supertest/lib/test.js:535:14)
+    backend/node_modules/supertest/lib/test.js:591:13
+    Test._assertFunction (backend/node_modules/supertest/lib/test.js:568:13)
+    Test.assert (backend/node_modules/supertest/lib/test.js:432:23)
+    localAssert (backend/node_modules/supertest/lib/test.js:382:38)
+    Server.<anonymous> (backend/node_modules/supertest/lib/test.js:126:7)
+    Object.onceWrapper (node:events:633:28)
+    Server.emit (node:events:519:28)
+    emitCloseNT (node:net:2420:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:88:21)
+  ...
+# PUT /api/tasks/6b1bef2076fbe88a9860b72e 500 2.791 ms - 25
+# Subtest: API-03 · modification, dates du serveur et persistance
+not ok 3 - API-03 · modification, dates du serveur et persistance
+  ---
+  duration_ms: 10.065908
+  type: 'test'
+  location: 'backend/tests/api.test.js:59:1'
+  failureType: 'testCodeFailure'
+  error: 'expected 200 "OK", got 500 "Internal Server Error"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/api.test.js:66:6)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+    Test._assertStatus (backend/node_modules/supertest/lib/test.js:535:14)
+    backend/node_modules/supertest/lib/test.js:591:13
+    Test._assertFunction (backend/node_modules/supertest/lib/test.js:568:13)
+    Test.assert (backend/node_modules/supertest/lib/test.js:432:23)
+    localAssert (backend/node_modules/supertest/lib/test.js:382:38)
+    Server.<anonymous> (backend/node_modules/supertest/lib/test.js:126:7)
+    Object.onceWrapper (node:events:633:28)
+    Server.emit (node:events:519:28)
+    emitCloseNT (node:net:2420:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:88:21)
+  ...
+# DELETE /api/tasks/6b1bef2076fbe88a9860b731 204 2.551 ms - -
+# GET /api/tasks 200 1.690 ms - 2
+# Subtest: API-04 · suppression en base et dans la liste
+ok 4 - API-04 · suppression en base et dans la liste
+  ---
+  duration_ms: 15.330144
+  type: 'test'
+  ...
+# POST /api/tasks 500 1.351 ms - 25
+# Subtest: API-05 · POST refuse titre vide sans écriture
+not ok 5 - API-05 · POST refuse titre vide sans écriture
+  ---
+  duration_ms: 9.991879
+  type: 'test'
+  location: 'backend/tests/api.test.js:93:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:99:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PUT /api/tasks/6b1bef2076fbe88a9860b73d 500 1.326 ms - 25
+# Subtest: API-05 · PUT refuse titre vide sans écriture
+not ok 6 - API-05 · PUT refuse titre vide sans écriture
+  ---
+  duration_ms: 11.057305
+  type: 'test'
+  location: 'backend/tests/api.test.js:93:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:99:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# POST /api/tasks 201 6.146 ms - 172
+# Subtest: API-05 · POST refuse priorité numérique sans écriture
+not ok 7 - API-05 · POST refuse priorité numérique sans écriture
+  ---
+  duration_ms: 18.308473
+  type: 'test'
+  location: 'backend/tests/api.test.js:93:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          _id: ObjectId {
+            buffer: Buffer(12) [Uint8Array] [
+              107,
+    ...
+        },
+    +   {
+    +     __v: 0,
+    +     _id: ObjectId {
+    +       buffer: Buffer(12) [Uint8Array] [
+    +         107,
+    +         27,
+    +         239,
+    +         32,
+    +         118,
+    +         251,
+    +         232,
+    +         138,
+    +         152,
+    +         96,
+    +         183,
+    +         68
+    +       ]
+    +     },
+    +     createdAt: 2026-12-11T12:40:00.632Z,
+    +     description: '',
+    +     priority: 2,
+    +     title: 'Lire le CDC',
+    +     updatedAt: 2026-12-11T12:40:00.632Z
+    +   }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      _id:
+        buffer:
+          0: 107
+          1: 27
+          2: 239
+          3: 32
+          4: 118
+          5: 251
+          6: 232
+          7: 138
+          8: 152
+          9: 96
+          10: 183
+          11: 66
+      title: 'Lire le CDC'
+      priority: 'medium'
+      description: ''
+      createdAt: 2026-11-25T10:00:00.000Z
+      updatedAt: 2026-11-25T10:00:00.000Z
+  actual:
+    0:
+      _id:
+        buffer:
+          0: 107
+          1: 27
+          2: 239
+          3: 32
+          4: 118
+          5: 251
+          6: 232
+          7: 138
+          8: 152
+          9: 96
+          10: 183
+          11: 66
+      title: 'Lire le CDC'
+      priority: 'medium'
+      description: ''
+      createdAt: 2026-11-25T10:00:00.000Z
+      updatedAt: 2026-11-25T10:00:00.000Z
+    1:
+      _id:
+        buffer:
+          0: 107
+          1: 27
+          2: 239
+          3: 32
+          4: 118
+          5: 251
+          6: 232
+          7: 138
+          8: 152
+          9: 96
+          10: 183
+          11: 68
+      title: 'Lire le CDC'
+      description: ''
+      priority: 2
+      createdAt: 2026-12-11T12:40:00.632Z
+      updatedAt: 2026-12-11T12:40:00.632Z
+      __v: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/api.test.js:98:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PUT /api/tasks/6b1bef2076fbe88a9860b749 200 5.235 ms - 164
+# Subtest: API-05 · PUT refuse priorité numérique sans écriture
+not ok 8 - API-05 · PUT refuse priorité numérique sans écriture
+  ---
+  duration_ms: 17.506141
+  type: 'test'
+  location: 'backend/tests/api.test.js:93:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          _id: ObjectId {
+            buffer: Buffer(12) [Uint8Array] [
+              107,
+    ...
+          },
+    +     createdAt: 2026-12-11T12:40:00.651Z,
+    -     createdAt: 2026-11-25T10:00:00.000Z,
+          description: '',
+    +     priority: 2,
+    -     priority: 'medium',
+          title: 'Lire le CDC',
+          updatedAt: 2026-11-25T10:00:00.000Z
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      _id:
+        buffer:
+          0: 107
+          1: 27
+          2: 239
+          3: 32
+          4: 118
+          5: 251
+          6: 232
+          7: 138
+          8: 152
+          9: 96
+          10: 183
+          11: 73
+      title: 'Lire le CDC'
+      priority: 'medium'
+      description: ''
+      createdAt: 2026-11-25T10:00:00.000Z
+      updatedAt: 2026-11-25T10:00:00.000Z
+  actual:
+    0:
+      _id:
+        buffer:
+          0: 107
+          1: 27
+          2: 239
+          3: 32
+          4: 118
+          5: 251
+          6: 232
+          7: 138
+          8: 152
+          9: 96
+          10: 183
+          11: 73
+      title: 'Lire le CDC'
+      priority: 2
+      description: ''
+      createdAt: 2026-12-11T12:40:00.651Z
+      updatedAt: 2026-11-25T10:00:00.000Z
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/api.test.js:98:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# POST /api/tasks 500 1.873 ms - 25
+# Subtest: API-05 · POST refuse description non textuelle sans écriture
+not ok 9 - API-05 · POST refuse description non textuelle sans écriture
+  ---
+  duration_ms: 10.833474
+  type: 'test'
+  location: 'backend/tests/api.test.js:93:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:99:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PUT /api/tasks/6b1bef2076fbe88a9860b755 500 1.797 ms - 25
+# Subtest: API-05 · PUT refuse description non textuelle sans écriture
+not ok 10 - API-05 · PUT refuse description non textuelle sans écriture
+  ---
+  duration_ms: 11.036296
+  type: 'test'
+  location: 'backend/tests/api.test.js:93:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:99:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PUT /api/tasks/abc 400 0.362 ms - 27
+# Subtest: API-06 · PUT avec un ID mal formé
+ok 11 - API-06 · PUT avec un ID mal formé
+  ---
+  duration_ms: 10.336017
+  type: 'test'
+  ...
+# PUT /api/tasks/6b1bef2076fbe88a9860b723 500 1.212 ms - 25
+# Subtest: API-06 · PUT avec un ID inconnu
+not ok 12 - API-06 · PUT avec un ID inconnu
+  ---
+  duration_ms: 6.384995
+  type: 'test'
+  location: 'backend/tests/api.test.js:109:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 404
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 404
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:114:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# DELETE /api/tasks/abc 400 0.326 ms - 27
+# Subtest: API-06 · DELETE avec un ID mal formé
+ok 13 - API-06 · DELETE avec un ID mal formé
+  ---
+  duration_ms: 10.692188
+  type: 'test'
+  ...
+# DELETE /api/tasks/6b1bef2076fbe88a9860b724 204 1.575 ms - -
+# Subtest: API-06 · DELETE avec un ID inconnu
+not ok 14 - API-06 · DELETE avec un ID inconnu
+  ---
+  duration_ms: 6.046197
+  type: 'test'
+  location: 'backend/tests/api.test.js:109:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    204 !== 404
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 404
+  actual: 204
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:114:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# [BUG-ERROR] Unexpected end of JSON input
+# Subtest: API-07 · JSON mal formé et base inchangée
+not ok 15 - API-07 · JSON mal formé et base inchangée
+  ---
+  duration_ms: 7.494947
+  type: 'test'
+  location: 'backend/tests/api.test.js:120:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:124:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# [BUG-ERROR] Panne simulée
+# GET /api/tasks 200 0.802 ms - 32
+# Subtest: API-08 · erreur interne du service
+not ok 16 - API-08 · erreur interne du service
+  ---
+  duration_ms: 6.739453
+  type: 'test'
+  location: 'backend/tests/api.test.js:128:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 500
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 500
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    assertError (file://backend/tests/api.test.js:23:10)
+    TestContext.<anonymous> (file://backend/tests/api.test.js:130:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# GET /api/tasks 200 1.754 ms - 166
+# Subtest: API-09 · lecture des priorités historiques et modification d’une ancienne tâche
+not ok 17 - API-09 · lecture des priorités historiques et modification d’une ancienne tâche
+  ---
+  duration_ms: 8.357791
+  type: 'test'
+  location: 'backend/tests/api.test.js:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 'medium'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'medium'
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/api.test.js:136:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 4
+# fail 13
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1628.414992

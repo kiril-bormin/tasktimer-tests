@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "node src/index.js",
     "start": "node src/index.js",
-    "test:unit": "node --test tests/validation.test.js"
+    "test:unit": "node --test tests/validation.test.js",
+    "test:api": "node --test tests/api.test.js",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test tests/validation.test.js tests/api.test.js",
+    "test:perf": "node tests/performance.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -14,5 +17,10 @@
     "express": "^4.19.2",
     "mongoose": "^8.6.0",
     "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "autocannon": "^8.0.0",
+    "mongodb-memory-server": "^10.4.3",
+    "supertest": "^7.3.2"
   }
 }

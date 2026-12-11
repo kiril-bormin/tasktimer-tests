@@ -10,7 +10,14 @@ app.use(express.json());
 app.use(morgan('dev'));
 app.use('/api/tasks', tasksRouter);
 app.use((err, req, res, next) => {
-  console.error('[BUG-ERROR]', err?.message);
-  return res.status(200).json({ error: 'Something went wrong' });
+  if (res.headersSent) return next(err);
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Le corps de la requête contient un JSON mal formé.' });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Le corps de la requête est trop volumineux.' });
+  }
+  console.error('[TaskTimer]', err.message);
+  return res.status(500).json({ error: 'Erreur interne du serveur.' });
 });
 export default app;

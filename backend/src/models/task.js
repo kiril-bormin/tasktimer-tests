@@ -1,11 +1,11 @@
 import mongoose from 'mongoose';
+import { taskPriorities } from '../utils/validation.js';
+
 const TaskSchema = new mongoose.Schema({
-  title: { type: String, required: false, trim: true },
+  title: { type: String, required: true, trim: true },
   description: { type: String, default: '' },
-  priority: { type: Number, default: 1 },
-  createdAt: { type: Date, default: Date.now, immutable: false },
-  updatedAt: { type: Date, default: Date.now },
-  dueDate: { type: Date }
-}, { collection: 'tasks' });
-// Pas de hooks pour updatedAt / immutabilité -> BUG
+  priority: { type: String, required: true, enum: taskPriorities },
+  dueDate: { type: Date },
+}, { collection: 'tasks', timestamps: true });
+
 export default mongoose.model('Task', TaskSchema);

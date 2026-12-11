@@ -1,0 +1,66 @@
+11.12.2026 | PERF-01 | Mesure locale de GET /api/tasks
+
+Dossier backend
+$ npm run test:perf
+100 tâches, 100 requêtes, 5 connexions. HTTP 200 pour toutes les réponses, zéro erreur ou expiration et p95 ≤ 250 ms.
+Sortie de synthèse du script (traces individuelles des requêtes omises).
+
+AVANT | version bd04726 | réussi
+{
+  "test": "PERF-01",
+  "environment": {
+    "os": "linux 7.3.6-200.fc44.x86_64 x64",
+    "cpu": "AMD Ryzen 7 PRO 8840U w/ Radeon 780M Graphics",
+    "logicalCpus": 16,
+    "memoryGiB": 14,
+    "node": "v22.23.1",
+    "mongo": "7.0.24",
+    "autocannon": "8.0.0"
+  },
+  "url": "http://127.0.0.1:46023/api/tasks",
+  "taskCount": 100,
+  "requests": 100,
+  "connections": 5,
+  "maxP95": 250,
+  "statusCodes": {
+    "200": {
+      "count": 100
+    }
+  },
+  "transportErrors": 0,
+  "timeouts": 0,
+  "measuredResponses": 100,
+  "averageMs": 11.49,
+  "p95Ms": 30.600674
+}
+PERF-01 : réussi
+
+APRÈS | version corrigée dans le dossier de travail | réussi
+{
+  "test": "PERF-01",
+  "environment": {
+    "os": "linux 7.3.6-200.fc44.x86_64 x64",
+    "cpu": "AMD Ryzen 7 PRO 8840U w/ Radeon 780M Graphics",
+    "logicalCpus": 16,
+    "memoryGiB": 14,
+    "node": "v22.23.1",
+    "mongo": "7.0.24",
+    "autocannon": "8.0.0"
+  },
+  "url": "http://127.0.0.1:37019/api/tasks",
+  "taskCount": 100,
+  "requests": 100,
+  "connections": 5,
+  "maxP95": 250,
+  "statusCodes": {
+    "200": {
+      "count": 100
+    }
+  },
+  "transportErrors": 0,
+  "timeouts": 0,
+  "measuredResponses": 100,
+  "averageMs": 17.15,
+  "p95Ms": 34.357774
+}
+PERF-01 : réussi

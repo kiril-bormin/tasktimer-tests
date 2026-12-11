@@ -1,0 +1,21 @@
+11.12.2026 | Contrôle après correction | Base isolée et parcours navigateur
+MongoDB lancé localement par mongodb-memory-server, sans Docker ni authentification. MONGODB_URI=mongodb://127.0.0.1:39753/tasktimer_test
+MongoDB : ping → ok=1. Collection tasks vide.
+$ PORT=38411 MONGODB_URI=mongodb://127.0.0.1:39753/tasktimer_test node src/index.js (dossier backend)
+[MongoDB] connected
+[TaskTimer] API http://localhost:38411
+API directe : GET http://127.0.0.1:38411/api/tasks → 200 []
+$ TASKTIMER_API_URL=http://127.0.0.1:38411 node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 43319 --strictPort (dossier frontend)
+Chromium 160.0.8195.19 : http://127.0.0.1:43319/
+Réseau Chromium : GET http://127.0.0.1:43319/api/tasks → 200 []
+Interface : « Aucune tâche ».
+Réseau Chromium : POST http://127.0.0.1:43319/api/tasks {"title":"Vérifier le démarrage","priority":"medium","description":""} → 201 {"title":"Vérifier le démarrage","description":"","priority":"medium","_id":"6b1c1237400a6f789149e44c","createdAt":"2026-12-11T15:09:43.894Z","updatedAt":"2026-12-11T15:09:43.894Z","__v":0}
+MongoDB après ajout : ["Vérifier le démarrage"]
+Réseau Chromium : PUT http://127.0.0.1:43319/api/tasks/6b1c1237400a6f789149e44c {"title":"Relire le CDC","priority":"medium","description":""} → 200 {"_id":"6b1c1237400a6f789149e44c","title":"Relire le CDC","description":"","priority":"medium","createdAt":"2026-12-11T15:09:43.894Z","updatedAt":"2026-12-11T15:09:44.185Z","__v":0}
+MongoDB après modification : ["Relire le CDC"]
+Réseau Chromium : GET http://127.0.0.1:43319/api/tasks → 200 [{"_id":"6b1c1237400a6f789149e44c","title":"Relire le CDC","description":"","priority":"medium","createdAt":"2026-12-11T15:09:43.894Z","updatedAt":"2026-12-11T15:09:44.185Z","__v":0}]
+Interface après rechargement : « Relire le CDC » et priorité « Moyenne ». Capture P-13.
+Réseau Chromium : DELETE http://127.0.0.1:43319/api/tasks/6b1c1237400a6f789149e44c → 204 (corps vide)
+Réseau Chromium : GET http://127.0.0.1:43319/api/tasks → 200 []
+MongoDB après suppression : []. Interface après rechargement : « Aucune tâche ».
+Statut : réussi.

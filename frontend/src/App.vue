@@ -1,88 +1,242 @@
 <template>
   <main class="container">
     <header class="header"><h1>TaskTimer</h1></header>
-    <div class="toolbar"><button class="btn-bad" @click="loadTasks">Create task</button></div>
-    <section class="card">
+    <div class="toolbar">
+      <button class="btn-primary" type="button" :disabled="loading || busy" :aria-expanded="showCreate" @click="openCreate">
+        + Ajouter une tâche
+      </button>
+    </div>
+
+    <section v-if="showCreate" class="card">
       <h2>Nouvelle tâche</h2>
-      <div class="form-row">
-        <input v-model="form.title" placeholder="Titre…" />
-        <select v-model="form.priority">
-          <option value="low">Faible</option>
-          <option value="medium">Moyenne</option>
-          <option value="high">Élevée</option>
-        </select>
-      </div>
-      <div class="form-row">
-        <textarea v-model="form.description" placeholder="Description…" rows="2" style="width:100%"></textarea>
-      </div>
-      <button class="btn-bad" @click="createTaskBuggy">Create</button>
+      <form @submit.prevent="createTask">
+        <div class="form-row">
+          <label>Titre <input ref="createTitle" v-model="form.title" :disabled="busy" /></label>
+          <label>
+            Priorité
+            <select v-model="form.priority" :disabled="busy">
+              <option v-for="(label, value) in priorities" :key="value" :value="value">{{ label }}</option>
+            </select>
+          </label>
+        </div>
+        <label>Description <textarea v-model="form.description" rows="2" :disabled="busy" /></label>
+        <div class="actions">
+          <button class="btn-primary" :disabled="busy" type="submit">Ajouter</button>
+          <button class="btn-secondary" :disabled="busy" type="button" @click="closeCreate">Annuler</button>
+        </div>
+        <p v-if="createError" class="error" role="alert">Erreur : {{ createError }}</p>
+      </form>
     </section>
-    <div v-if="error" id="errors" style="color:#333">Erreur : {{ error }}</div>
-    <section class="list">
-      <h2>Tâches</h2>
+
+    <section class="list" aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading">Tâches</h2>
+      <p v-if="loading" role="status">Chargement des tâches…</p>
+      <div v-else-if="loadError">
+        <button class="btn-primary" type="button" :disabled="busy" @click="loadTasks">Réessayer</button>
+        <p class="error" role="alert">Erreur : {{ loadError }}</p>
+      </div>
+      <p v-else-if="!tasks.length" class="empty">Aucune tâche</p>
       <ul v-if="tasks.length">
-        <li v-for="(t,idx) in tasks" :key="t._id || idx" class="item">
-          <template v-if="editId === (t._id || idx)">
+        <li v-for="task in tasks" :key="task._id" class="item">
+          <form v-if="editId === task._id" @submit.prevent="saveEdit(task._id)">
             <div class="form-row">
-              <input v-model="edit.title" />
-              <select v-model="edit.priority">
-                <option value="low">Faible</option>
-                <option value="medium">Moyenne</option>
-                <option value="high">Élevée</option>
-              </select>
+              <label>Titre <input v-model="edit.title" :disabled="busy" /></label>
+              <label>
+                Priorité
+                <select v-model="edit.priority" :disabled="busy">
+                  <option v-for="(label, value) in priorities" :key="value" :value="value">{{ label }}</option>
+                </select>
+              </label>
             </div>
-            <div class="form-row">
-              <textarea v-model="edit.description" rows="2" style="width:100%"></textarea>
-            </div>
+            <label>Description <textarea v-model="edit.description" rows="2" :disabled="busy" /></label>
             <div class="actions">
-              <button class="btn-bad" @click="saveEditBuggy(idx)">Save</button>
-              <button class="btn-secondary" @click="cancelEdit">Cancel</button>
+              <button class="btn-primary" :disabled="busy" type="submit">Enregistrer</button>
+              <button class="btn-secondary" :disabled="busy" type="button" @click="cancelEdit">Annuler</button>
             </div>
-          </template>
-          <template v-else>
+          </form>
+          <div v-else class="task-summary">
             <div>
-              <span class="title">{{ t.title }} <small>[{{ t.priority }}]</small></span>
-              <p v-if="t.description" class="desc">{{ t.description }}</p>
+              <strong>{{ task.title || 'Sans titre' }}</strong>
+              <span class="priority">{{ priorities[task.priority] ?? 'Priorité inconnue' }}</span>
+              <p v-if="task.description" class="description">{{ task.description }}</p>
             </div>
             <div class="actions">
-              <button class="btn-bad" @click="startEdit(t, idx)">Edit</button>
-              <button class="btn-danger" @click="deleteTaskBuggy(idx)">Delete</button>
+              <button class="btn-primary" :disabled="loading || busy" type="button" @click="startEdit(task)">Modifier</button>
+              <button class="btn-primary" :disabled="loading || busy" type="button" @click="deleteTask(task._id)">Supprimer</button>
             </div>
-          </template>
+          </div>
+          <p v-if="rowError?.id === task._id" class="error" role="alert">Erreur : {{ rowError.message }}</p>
         </li>
       </ul>
-      <p v-else class="empty">No tasks yet.</p>
     </section>
   </main>
 </template>
+
 <script setup>
-import { ref } from 'vue'
-const API = '/api/tasks'
-const tasks = ref([])
-const error = ref('')
-const form = ref({ title:'', priority:'medium', description:'' })
-const editId = ref(null)
-const edit = ref({ title:'', priority:'medium', description:'' })
-async function loadTasks(){ try{ const res = await fetch(API); tasks.value = await res.json() }catch(e){ error.value='Load failed' } }
-async function createTaskBuggy(){ const optimistic = { _id: Math.random().toString(36).slice(2), title: form.value.title, priority: form.value.priority, description: form.value.description }; tasks.value = [optimistic, ...tasks.value]; try{ await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title: form.value.title, priority: form.value.priority, description: form.value.description }) }) }catch(e){} form.value={ title:'', priority:'medium', description:'' } }
-function startEdit(t, idx){ editId.value = t._id || idx; edit.value = { title: t.title, priority: t.priority, description: t.description || '' } }
-function cancelEdit(){ editId.value = null; edit.value = { title:'', priority:'medium', description:'' } }
-async function saveEditBuggy(idx){ const target = tasks.value[idx]; try{ await fetch(`${API}/${idx}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title: edit.value.title, priority: edit.value.priority, description: edit.value.description }) }); target.title = edit.value.title; target.priority = edit.value.priority; target.description = edit.value.description; editId.value = null }catch(e){} }
-async function deleteTaskBuggy(idx){ const removed = tasks.value.splice(idx,1); try{ await fetch(`${API}/${removed[0]?._id}`, { method:'GET' }) }catch(e){} }
+import { nextTick, onMounted, ref } from 'vue';
+
+const API = '/api/tasks';
+const priorities = { low: 'Faible', medium: 'Moyenne', high: 'Élevée' };
+const emptyTask = () => ({ title: '', priority: 'medium', description: '' });
+const tasks = ref([]);
+const loading = ref(true);
+const busy = ref(false);
+const showCreate = ref(false);
+const createTitle = ref(null);
+const form = ref(emptyTask());
+const edit = ref(emptyTask());
+const editId = ref(null);
+const loadError = ref('');
+const createError = ref('');
+const rowError = ref(null);
+
+async function request(path = '', method = 'GET', payload) {
+  const options = { method };
+  if (payload) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(payload);
+  }
+
+  const response = await fetch(`${API}${path}`, options).catch(() => {
+    throw new Error('Impossible de joindre le serveur.');
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error || `La requête a échoué (HTTP ${response.status}).`);
+  }
+
+  if (response.status !== 204) return response.json();
+}
+
+async function loadTasks() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    tasks.value = await request();
+  } catch (error) {
+    loadError.value = error.message;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function openCreate() {
+  cancelEdit();
+  showCreate.value = true;
+  await nextTick();
+  createTitle.value?.focus();
+}
+
+function closeCreate() {
+  showCreate.value = false;
+  form.value = emptyTask();
+  createError.value = '';
+}
+
+function validateTask(task) {
+  if (!task.title.trim()) return 'Le titre est obligatoire.';
+  if (!Object.hasOwn(priorities, task.priority)) return 'Sélectionne une priorité valide.';
+  return '';
+}
+
+async function createTask() {
+  if (busy.value || loading.value) return;
+  createError.value = validateTask(form.value);
+  if (createError.value) return;
+  busy.value = true;
+  try {
+    const task = await request('', 'POST', form.value);
+    tasks.value = [...tasks.value, task];
+    closeCreate();
+  } catch (error) {
+    createError.value = error.message;
+  } finally {
+    busy.value = false;
+  }
+}
+
+function startEdit(task) {
+  showCreate.value = false;
+  editId.value = task._id;
+  edit.value = {
+    title: task.title ?? '',
+    priority: Object.hasOwn(priorities, task.priority) ? task.priority : 'medium',
+    description: task.description ?? '',
+  };
+  rowError.value = null;
+}
+
+function cancelEdit() {
+  editId.value = null;
+  rowError.value = null;
+}
+
+async function saveEdit(id) {
+  if (busy.value || loading.value) return;
+  const message = validateTask(edit.value);
+  if (message) {
+    rowError.value = { id, message };
+    return;
+  }
+
+  rowError.value = null;
+  busy.value = true;
+  try {
+    const updated = await request(`/${id}`, 'PUT', edit.value);
+    tasks.value = tasks.value.map((task) => task._id === id ? updated : task);
+    cancelEdit();
+  } catch (error) {
+    rowError.value = { id, message: error.message };
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function deleteTask(id) {
+  if (busy.value || loading.value) return;
+  rowError.value = null;
+  busy.value = true;
+  try {
+    await request(`/${id}`, 'DELETE');
+    tasks.value = tasks.value.filter((task) => task._id !== id);
+  } catch (error) {
+    rowError.value = { id, message: error.message };
+  } finally {
+    busy.value = false;
+  }
+}
+
+onMounted(loadTasks);
 </script>
+
 <style>
-:root { --blue:#007BFF; --danger:#dc3545; --muted:#6c757d; --bg:#f8fafc; --border:#dee2e6; }
-*{ box-sizing:border-box } body{ margin:0; background:var(--bg) }
-.container{ max-width:900px; margin:0 auto; padding:24px; font-family:"Times New Roman", serif; font-size:12px; color:#212529 }
-.header{ background:var(--blue); color:#fff; padding:16px; border-radius:12px; margin-bottom:16px }
-.card{ background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; margin:16px 0 }
-.toolbar{ margin:8px 0 16px }
-.form-row{ display:flex; gap:12px; align-items:center; margin-bottom:8px; width:100% }
-.form-row input, .form-row select, .form-row textarea{ padding:10px 12px; border:1px solid var(--border); border-radius:8px; width:100% }
-.btn-bad{ background:#2ecc71; color:#fff; border:0; border-radius:8px; padding:10px 14px; cursor:pointer }
-.btn-secondary{ background:#e9ecef; color:#212529; border:1px solid var(--border); border-radius:8px; padding:8px 12px; cursor:pointer }
-.btn-danger{ background:transparent; color:var(--danger); border:1px solid var(--danger); border-radius:8px; padding:8px 12px; cursor:pointer }
-.list .item{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; background:#fff; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:10px }
-.title{ font-weight:600 } .actions{ display:flex; gap:8px } .empty{ color:var(--muted); font-style:italic }
-.desc { margin: 6px 0 0; color:#495057; font-size: 0.95em; }
+:root { --blue: #007bff; --blue-hover: #0056b3; --border: #c9d1d9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8fafc; color: #000; font: 14px Arial, sans-serif; }
+button, input, select, textarea { font: inherit; }
+.container { max-width: 900px; margin: 0 auto; padding: 24px; }
+.header { background: var(--blue-hover); color: #fff; padding: 16px; border-radius: 12px; }
+.header h1 { margin: 0; }
+.toolbar, .card { margin: 16px 0; }
+.card, .item { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card h2 { margin-top: 0; }
+.form-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.form-row label { flex: 1 1 180px; }
+label { display: grid; gap: 4px; margin-bottom: 10px; }
+input, select, textarea { width: 100%; border: 1px solid #74818c; border-radius: 6px; padding: 8px; }
+button { border: 1px solid transparent; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue-hover); outline-offset: 2px; }
+.btn-primary { background: var(--blue); color: #000; }
+.btn-primary:hover:not(:disabled) { background: var(--blue-hover); color: #fff; }
+.btn-secondary { background: #eef2f6; border-color: var(--border); color: #000; }
+.list ul { list-style: none; padding: 0; }
+.item { margin-bottom: 10px; }
+.task-summary { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.task-summary > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.priority { margin-left: 8px; }
+.description { margin: 6px 0 0; white-space: pre-wrap; }
+.error { margin: 8px 0 0; background: #ffeef0; color: #c1121f; padding: 8px; border-radius: 6px; }
+.empty { color: #46525e; }
 </style>
