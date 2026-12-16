@@ -105,11 +105,28 @@ Je lance les tests quand la base de test répond, que la liste renvoie un tablea
 
 Je commence par les tests unitaires, puis je teste l’API et l’interface. Je termine par le test de performance. Le test de sécurité est dans les tests API. Je vérifie que les saisies invalides sont refusées et que la base ne change pas.
 
-### 5.2 Base et données de test
+### 5.2 Base de données et fixtures de test
 
-Pour les tests API, navigateur et performance, j’utilise aussi mongodb-memory-server. Chaque série démarre son propre MongoDB sur un port libre et utilise la base par défaut appelée test. La base du fichier `.env` reste séparée.
+#### Utilisation de la base de données lors des tests
 
-Avant chaque test API ou navigateur je vide la base. Quand j’ai besoin d’une tâche de départ, j’ajoute T1 avec le titre « Lire le CDC », la priorité medium, une description vide et des dates connues. La commande qui vide la base pour les tests navigateur est disponible seulement sur le serveur de test local (127.0.0.1).
+Chaque niveau de test utilise la base de données différemment afin d’isoler les essais et de ne jamais modifier la base de démonstration définie dans `backend/.env` (`tasktimer`) :
+
+- **Tests unitaires ([validation.test.js](../backend/tests/validation.test.js)) :** aucune base de données ni serveur HTTP. La fonction `validateTaskPayload` est exécutée directement en mémoire.
+- **Tests d’intégration API ([api.test.js](../backend/tests/api.test.js)) :** au démarrage de la suite (`before`), `startTestDatabase()` démarre une instance dédiée de `mongodb-memory-server` sur un port libre avec la base `tasktimer_test`, puis y connecte Mongoose. Avant chaque test (`beforeEach`), `resetTasks()` vide la collection `tasks` (`Task.collection.deleteMany({})`) pour garantir l’indépendance entre les cas. En plus du code HTTP et du JSON renvoyé, les tests relisent directement MongoDB avec `storedTasks()` (`Task.collection.find()`) pour vérifier la persistance réelle (ou l’absence d’écriture lors d’une requête rejetée dans `API-05`, `API-06` et `API-07`). En fin de suite (`after`), Mongoose est déconnecté et MongoDB en mémoire est arrêté.
+- **Tests E2E navigateur ([tasks.spec.js](../frontend/e2e/tasks.spec.js) et [headed.spec.js](../frontend/e2e/headed.spec.js)) :** Playwright démarre automatiquement le serveur de test [serve-e2e.js](../backend/tests/serve-e2e.js) (sur `127.0.0.1:43100`), qui lance sa propre instance `mongodb-memory-server` (`tasktimer_test`). Avant chaque scénario (`test.beforeEach`), Playwright appelle `POST /__test/reset` : cette route, exposée uniquement par `serve-e2e.js` en local et absente de `src/server.js`, vide la collection puis réinsère la tâche de référence `T1`. Les tests rechargent ensuite la page (`page.reload()`) pour vérifier que l’état affiché provient bien de MongoDB. À la fin de la suite, Playwright arrête `serve-e2e.js` (`SIGTERM`), qui ferme la base temporaire.
+- **Test de performance ([performance.js](../backend/tests/performance.js)) :** démarre sa propre instance `mongodb-memory-server` (`tasktimer_test`), insère 100 tâches, exécute les 100 requêtes `GET /api/tasks`, puis arrête le serveur et la base dans le bloc `finally`.
+
+#### Fixtures de test
+
+Les **fixtures** regroupent les données de départ prédéfinies et les fonctions d’initialisation qui placent l’application dans un état connu et reproductible avant chaque test :
+
+| Fixture / mécanisme | Fichier | Rôle dans les tests |
+| --- | --- | --- |
+| `referenceTask` (`T1`) | [database.js](../backend/tests/support/database.js) | Tâche de référence : titre « Lire le CDC », priorité `medium`, description vide, `createdAt` et `updatedAt` fixées à `2026-11-25T10:00:00Z`. Les dates connues permettent de vérifier que `createdAt` reste inchangée lors d’un `PUT` (`API-03`, `API-09`) et que le serveur ignore les dates client (`API-02`). |
+| `startTestDatabase()`, `resetTasks()`, `seedTask(fields)` | [database.js](../backend/tests/support/database.js) | Préparent la base isolée, vident `tasks` et insèrent `T1` avec des surcharges ciblées selon le cas (par exemple `{ description: 'Ancienne description' }` dans `API-03`, ou `{ priority: 2 }` pour simuler une ancienne donnée en base dans `API-09`). |
+| Jeux de payloads (`validPayload`, `invalidCases`, table `API-05`) | [validation.test.js](../backend/tests/validation.test.js), [api.test.js](../backend/tests/api.test.js) | Fournissent les entrées valides et invalides (titre absent/vide/espaces, priorité absente ou numérique, description non textuelle) pour les tests unitaires et de sécurité API. |
+| Fixtures Playwright (`page`, `request`) + `POST /__test/reset` | [tasks.spec.js](../frontend/e2e/tasks.spec.js), [headed.spec.js](../frontend/e2e/headed.spec.js), [serve-e2e.js](../backend/tests/serve-e2e.js) | Playwright crée une page isolée (`page`) et un client HTTP (`request`) par test ; `beforeEach` réinitialise la base exactement sur `{ T1 }` avant chaque scénario. |
+| Jeu de 100 tâches (`Tâche 1` à `Tâche 100`) | [performance.js](../backend/tests/performance.js) | Généré à partir de `referenceTask` pour mesurer `GET /api/tasks` sur un volume réaliste et reproductible (`PERF-01`). |
 
 ### 5.3 Cas de test
 
@@ -142,12 +159,13 @@ Avant chaque test API ou navigateur je vide la base. Quand j’ai besoin d’une
 | E2E-02 (CR-1, B-04, B-05) | Modifier puis supprimer T1. Recharger après chaque action. | Nouveau titre gardé, tâche supprimée après rechargement | Liste vide au départ | Réussi | [P-00][p00], [P-08][p08], [P-11][p11] |
 | E2E-03 (CR-2, CR-4, B-02) | Ajouter sans titre, priorité « Élevée » et description remplie | Erreur visible, description, priorité et liste gardées | Aucun message | Réussi | [P-08][p08], [P-11][p11] |
 | E2E-04 (CR-4, B-03) | Ajout avec 500 puis coupure réseau, tous deux simulés | Erreur visible, champs et liste gardés | 0 sur 2 | 2 sur 2 | [P-08][p08], [P-11][p11] |
+| E2E-05 (CR-1, CR-3) | Parcours complet dans un navigateur Chromium visible (`headless: false`, `slowMo: 250 ms`) : ajout, rechargement, modification, rechargement, suppression et rechargement | Ajout, modification et suppression visibles en direct et conservés après chaque rechargement ; seule T1 reste à la fin | — (ajouté après correction) | Réussi | [P-11][p11] |
 | UI-01 (CR-3, CR-6, B-07) | Vérifier la page et une erreur de saisie dans Chromium | Français, Arial/Roboto 14 px, noir sur fond clair. Bouton « + Ajouter une tâche » #007BFF, survol #0056b3. Erreur sous le bouton #c1121f sur #ffeef0. | Bouton vert, texte en anglais | Réussi | [P-01][p01], [P-08][p08], [P-11][p11] |
 | PERF-01 (CR-1) | 100 tâches medium, 100 `GET /api/tasks` sur 5 connexions | 100 réponses 200, zéro erreur, p95 ≤ 250 ms | Réussi, 30,60 ms | Réussi, 34,36 ms | [P-09][p09] |
 
 ## 6. Implémentation et exécution des tests
 
-J’ai écrit les tests unitaires avec node:test pour vérifier la validation sans base ni réseau. Avec Supertest, je vérifie les réponses de l’API et ce qui est enregistré dans MongoDB. Avec Playwright, je vérifie le style et ce qui se passe à l’écran après un rechargement ou une erreur. Pour la performance, j’utilise autocannon pour envoyer plusieurs requêtes en même temps. Pour trouver le p95, le script classe les 100 temps de réponse du plus court au plus long et prend le 95e.
+J’ai écrit les tests unitaires avec node:test pour vérifier la validation sans base ni réseau. Avec Supertest, je vérifie les réponses de l’API et ce qui est enregistré dans MongoDB. Avec Playwright, je vérifie le style et ce qui se passe à l’écran après un rechargement ou une erreur, dont un scénario dédié avec navigateur Chromium visible ([headed.spec.js](../frontend/e2e/headed.spec.js), configuré avec `headless: false` et `slowMo: 250`). Pour la performance, j’utilise autocannon pour envoyer plusieurs requêtes en même temps. Pour trouver le p95, le script classe les 100 temps de réponse du plus court au plus long et prend le 95e.
 
 Les tests unitaires, API et performance sont dans backend/tests. Les tests Playwright sont dans frontend/e2e. J’ai lancé les tests sur la version de départ bd04726 et gardé les résultats, même quand un test échouait. Après les corrections, j’ai relancé toutes les séries pour voir si un changement avait cassé un test qui marchait déjà.
 
@@ -160,7 +178,9 @@ Pour lancer les tests, j’utilise Node.js 22 ou 24. Après `npm ci` dans les de
 | backend | `npm run test:unit` | Validation sans base |
 | backend | `npm run test:api` | Réponses de l’API et données en base |
 | backend | `npm run test:coverage` | Couverture des tests unitaires et API |
-| frontend | `npm run test:e2e` | Tests navigateur avec Playwright |
+| frontend | `npm run test:e2e` | Tous les tests navigateur Playwright (dont `E2E-05` avec navigateur visible) |
+| frontend | `npm run test:e2e:visible` | Scénario `E2E-05` seul dans un navigateur Chromium visible |
+| frontend | `npm run test:e2e:headed` | Tous les tests Playwright avec navigateur visible |
 | backend | `npm run test:perf` | Temps de réponse et erreurs sous charge |
 | frontend | `npm run build` | Compilation du frontend |
 
@@ -172,13 +192,13 @@ Pour les tests navigateur, l’API utilise le port 43100 et Vite le port 45173. 
 | --- | --- | --- | --- |
 | Tests unitaires | 3 sur 8 | 8 sur 8 | [P-06][p06], [P-10][p10] |
 | Tests API | 4 sur 17 | 17 sur 17 | [P-07][p07], [P-10][p10] |
-| Tests navigateur | 0 sur 6 | 6 sur 6 | [P-08][p08], [P-11][p11] |
+| Tests navigateur | 0 sur 6 | 7 sur 7 *(dont `E2E-05` visible)* | [P-08][p08], [P-11][p11] |
 | Performance | 1 sur 1 | 1 sur 1 | [P-09][p09] |
-| **Total** | **8 sur 32 (25 %)** | **32 sur 32 (100 %)** | |
+| **Total** | **8 sur 32 (25 %)** | **33 sur 33 (100 %)** | |
 
 Ma priorité, c’était la sauvegarde des tâches. Certaines tâches apparaissaient à l’écran même quand l’API renvoyait une erreur. L’API acceptait aussi des saisies invalides, comme une priorité en chiffre. Pour le test de sécurité API-05, je relève le contenu de la base avant et après chaque requête. Après correction, les six essais renvoient un code 400 et le contenu reste identique. [P-07][p07], [P-10][p10]
 
-J’avais fixé la limite de 250 ms avant le test pour que la liste de 100 tâches s’affiche vite. J’ai lancé le test sur Fedora avec l’API et MongoDB sur le même poste. Le p95 était de 30,60 ms avant et de 34,36 ms après correction. La moyenne est passée de 11,49 ms à 17,15 ms. Les deux fois, j’ai reçu 100 réponses 200 sans erreur. J’ai fais un seul essai par version en local. Ça permet de vérifier le seuil, mais il faudrait refaire plusieurs essais pour comparer les deux temps. [P-09][p09]
+J’avais fixé la limite de 250 ms avant le test pour que la liste de 100 tâches s’affiche vite. J’ai lancé le test sur Fedora avec l’API et MongoDB sur le même poste. Le p95 était de 30,60 ms avant et de 34,36 ms après correction. La moyenne est passée de 11,49 ms à 17,15 ms. Les deux fois, j’ai reçu 100 réponses 200 sans erreur. J’ai fait un seul essai par version en local. Ça permet de vérifier le seuil, mais il faudrait refaire plusieurs essais pour comparer les deux temps. [P-09][p09]
 
 Après correction, les tests unitaires et API couvrent 96,06 % des lignes, 95 % des branches et 88,89 % des fonctions dans les fichiers backend qu’ils chargent. Ces chiffres portent sur les fichiers chargés pendant les tests. J’ai testé l’interface dans Chromium et j’ai compilé le frontend sans erreur. [P-10][p10], [P-11][p11]
 
