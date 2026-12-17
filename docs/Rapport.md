@@ -14,15 +14,21 @@ Dimitrios Lymberis
 
 ## 1. Introduction et contexte
 
+Dans cette première partie, je présente le contexte du projet, le travail demandé et le déroulement suivi.
+
 DevFactory m’a demandé de tester TaskTimer, une application web de gestion de tâches.
 
 J’ai commencé par découvrir l’application et vérifier son démarrage. J’ai ensuite noté les problèmes, écrit les tests et corrigé les bugs.
 
 ### 1.1 Planification
 
+Je résume ici les dates clés et les grandes étapes réalisées au fil du projet.
+
 Le 25.11, j’ai installé le projet et relevé les premiers bugs. Le 09.12, j’ai préparé le plan et lancé les tests unitaires. Le 11.12, j’ai testé l’API et l’interface sur la version de départ, puis j’ai relancé les tests après les corrections. [Journal de travail](Journal-de-Travail_BorminKiril.xlsx), [P-00][p00], [P-06][p06], [P-10][p10]
 
 ## 2. Mise en place de l’environnement
+
+Cette partie explique les outils utilisés, comment installer et démarrer le projet, ainsi que les premiers problèmes rencontrés au lancement.
 
 Pour les premiers essais, j’ai utilisé Windows, Node.js 24.18.0 et npm 11.16.0. Le frontend utilise Vue et Vite. Le backend utilise Express, Mongoose et MongoDB.
 
@@ -31,6 +37,8 @@ Pour lancer le projet, j’installe d’abord les dépendances avec `npm ci` dan
 Au début, le frontend répondait sur le port 5173 avec un code 200. Le backend ne démarrait pas parce que MongoDB refusait la connexion sur le port 27017 (ECONNREFUSED). Avec une base temporaire, j’ai pu lancer l’API sur le port 3000 et l’interface sur le port 5174. [P-00][p00]
 
 ### 2.1 Connexion à MongoDB
+
+Je détaille ici la connexion entre le backend et MongoDB, les vérifications faites et ma méthode pour diagnostiquer un problème d’accès à la base.
 
 Pour le lancement normal, le fichier `.env` du backend contient MONGODB_URI. L’exemple pointe vers la base tasktimer sur 127.0.0.1:27017. Pour vérifier le démarrage, je lance MongoDB sur mon poste avec mongodb-memory-server, sans Docker ni mot de passe. Je donne à l’API l’adresse de la base temporaire tasktimer_test avec MONGODB_URI. J’arrête cette base à la fin de l’essai.
 
@@ -42,13 +50,19 @@ Si je reçois 200 avec un message d’erreur, je vérifie d’abord que MongoDB 
 
 ## 3. Analyse initiale de l’application
 
+Dans cette partie, je présente le fonctionnement de l’application de départ et les bugs repérés avant d’écrire les tests automatisés.
+
 ### 3.1 Description des composants et exploration de l’UI et de l’API
+
+Je décris ici comment l’interface, l’API et MongoDB communiquent, ainsi que ma méthode pour observer chaque action.
 
 L’interface utilise `/api/tasks` pour gérer les tâches dans MongoDB. L’API peut afficher la liste, ajouter une tâche, la modifier ou la supprimer.
 
 J’ai comparé trois choses pendant les essais dans le navigateur. Je regarde l’action à l’écran, la requête dans le réseau et la liste renvoyée par l’API. Après correction, j’ai aussi lu directement la collection tasks après chaque action. [P-00][p00], [P-12][p12]
 
 ### 3.2 Anomalies observées avant les tests automatisés
+
+Je liste ici les bugs trouvés lors de mes premiers essais manuels dans le navigateur et sur l’API, avec leur gravité et la façon de les reproduire.
 
 Essais du 25.11.2026 sur da87f4c, avec une base de test.
 
@@ -73,6 +87,8 @@ J’ai mis une gravité élevée quand une action importante ne marche pas ou qu
 
 ### 3.3 Hypothèses vérifiées avec les tests API
 
+Cette sous-partie présente deux autres anomalies repérées dans le code backend et vérifiées ensuite avec les tests API.
+
 En lisant le code, j’ai noté deux problèmes possibles. Les tests du 11.12.2026 les ont confirmés sur bd04726. [P-07][p07]
 
 | ID / critère | Essai | Attendu | Observé | Gravité / priorité |
@@ -86,6 +102,8 @@ Avec un ID mal formé comme abc, PUT et DELETE donnaient déjà 400. Le bug B-09
 
 ## 4. Concept de test
 
+Dans cette partie, je définis ce qui est testé, ce qui est laissé de côté et les critères pour considérer que les corrections sont bonnes.
+
 Je vérifie que la liste s’affiche et que les ajouts, les modifications et les suppressions sont bien enregistrés. Je regarde aussi les dates, les messages d’erreur et les textes en français. La route `GET /api/tasks/:id` est hors du plan.
 
 Pour réussir, la liste doit montrer ce qui est enregistré dans MongoDB. Si une action échoue, un message doit s’afficher. La saisie doit rester dans le formulaire et la liste doit rester comme avant.
@@ -94,7 +112,11 @@ Je lance les tests quand la base de test répond, que la liste renvoie un tablea
 
 ## 5. Stratégie et plan de test
 
+Cette partie explique comment j’ai organisé mes tests : l’ordre choisi selon les risques, la gestion de la base de données et des fixtures, puis le détail des cas de test.
+
 ### 5.1 Risques et ordre des tests
+
+Je classe ici les principaux risques par priorité et j’explique dans quel ordre j’ai lancé les différentes séries de tests.
 
 | Priorité | Risque | Bugs |
 | --- | --- | --- |
@@ -106,6 +128,8 @@ Je lance les tests quand la base de test répond, que la liste renvoie un tablea
 Je commence par les tests unitaires, puis je teste l’API et l’interface. Je termine par le test de performance. Le test de sécurité est dans les tests API. Je vérifie que les saisies invalides sont refusées et que la base ne change pas.
 
 ### 5.2 Base de données et fixtures de test
+
+Ici, je décris comment la base de données est isolée pendant les tests et quelles données de départ (fixtures) permettent de garder des essais reproductibles.
 
 #### Utilisation de la base de données lors des tests
 
@@ -130,7 +154,11 @@ Les **fixtures** regroupent les données de départ prédéfinies et les fonctio
 
 ### 5.3 Cas de test
 
+Les tableaux suivants regroupent tous les cas de test prévus par niveau, avec le résultat attendu et ce qui a été observé avant puis après les corrections.
+
 #### Tests unitaires
+
+Ces cas testent uniquement la validation des tâches en mémoire, sans base de données ni serveur HTTP.
 
 | ID | Essai | Attendu | Avant | Après | Preuves |
 | --- | --- | --- | --- | --- | --- |
@@ -138,6 +166,8 @@ Les **fixtures** regroupent les données de départ prédéfinies et les fonctio
 | U-02 (CR-2, B-08) | Titre absent, vide ou avec seulement des espaces, priorité absente ou en chiffre | Cinq saisies refusées | 0 sur 5 | 5 sur 5 | [P-06][p06], [P-10][p10] |
 
 #### Tests API
+
+Ces cas vérifient les routes de l’API, les codes HTTP, le refus des saisies invalides et l’état réel dans MongoDB.
 
 | ID | Essai | Attendu | Avant | Après | Preuves |
 | --- | --- | --- | --- | --- | --- |
@@ -153,6 +183,8 @@ Les **fixtures** regroupent les données de départ prédéfinies et les fonctio
 
 #### Tests navigateur et performance
 
+Ces cas vérifient le parcours complet dans Chromium, l’affichage de l’interface et le temps de réponse de l’API sous charge.
+
 | ID | Essai | Attendu | Avant | Après | Preuves |
 | --- | --- | --- | --- | --- | --- |
 | E2E-01 (CR-1, B-01, B-03) | Ouvrir avec T1, ajouter « Faire les tests » en priorité moyenne et recharger | T1 visible au départ, ajout gardé après rechargement | T1 absente au départ | Réussi | [P-08][p08], [P-11][p11] |
@@ -165,11 +197,15 @@ Les **fixtures** regroupent les données de départ prédéfinies et les fonctio
 
 ## 6. Implémentation et exécution des tests
 
+Dans cette partie, je présente les outils utilisés pour écrire les tests, où ils sont rangés dans le projet et comment les lancer.
+
 J’ai écrit les tests unitaires avec node:test pour vérifier la validation sans base ni réseau. Avec Supertest, je vérifie les réponses de l’API et ce qui est enregistré dans MongoDB. Avec Playwright, je vérifie le style et ce qui se passe à l’écran après un rechargement ou une erreur, dont un scénario dédié avec navigateur Chromium visible ([headed.spec.js](../frontend/e2e/headed.spec.js), configuré avec `headless: false` et `slowMo: 250`). Pour la performance, j’utilise autocannon pour envoyer plusieurs requêtes en même temps. Pour trouver le p95, le script classe les 100 temps de réponse du plus court au plus long et prend le 95e.
 
 Les tests unitaires, API et performance sont dans backend/tests. Les tests Playwright sont dans frontend/e2e. J’ai lancé les tests sur la version de départ bd04726 et gardé les résultats, même quand un test échouait. Après les corrections, j’ai relancé toutes les séries pour voir si un changement avait cassé un test qui marchait déjà.
 
 ### 6.1 Commandes
+
+Je regroupe ici les prérequis et les commandes à lancer pour exécuter chaque série de tests et compiler le frontend.
 
 Pour lancer les tests, j’utilise Node.js 22 ou 24. Après `npm ci` dans les deux dossiers, j’installe Chromium une fois avec `npx playwright install chromium` dans le dossier frontend. MongoDB peut se télécharger au premier test qui en a besoin.
 
@@ -188,6 +224,8 @@ Pour les tests navigateur, l’API utilise le port 43100 et Vite le port 45173. 
 
 ## 7. Résultats et analyse
 
+Cette partie résume les résultats obtenus avant et après les corrections, puis analyse la sécurité, les performances et la couverture de code.
+
 | Tests | Réussis avant | Réussis après | Preuves |
 | --- | --- | --- | --- |
 | Tests unitaires | 3 sur 8 | 8 sur 8 | [P-06][p06], [P-10][p10] |
@@ -203,6 +241,8 @@ J’avais fixé la limite de 250 ms avant le test pour que la liste de 100 tâch
 Après correction, les tests unitaires et API couvrent 96,06 % des lignes, 95 % des branches et 88,89 % des fonctions dans les fichiers backend qu’ils chargent. Ces chiffres portent sur les fichiers chargés pendant les tests. J’ai testé l’interface dans Chromium et j’ai compilé le frontend sans erreur. [P-10][p10], [P-11][p11]
 
 ## 8. Corrections et vérification
+
+Je présente ici, pour chacun des dix bugs trouvés, sa cause, la correction appliquée, les tests qui la valident et les fichiers modifiés.
 
 | ID | Cause | Correction | Résultat |
 | --- | --- | --- | --- |
@@ -223,9 +263,13 @@ Pour retrouver les changements, la validation est dans [validation.js](../backen
 
 ## 9. Conclusion et bilan
 
+Je fais ici un court bilan de ce que ce travail m’a appris et de l’utilité des tests avant et après correction.
+
 J’ai compris comment l’interface et l’API travaillent ensemble. Quand j’ajoute, je modifie ou je supprime une tâche, je peux recharger la page pour vérifier que le changement a bien été enregistré. Les résultats avant et après m’ont aidé à vérifier chaque correction.
 
 ## 10. Annexes
+
+Cette dernière partie rassemble le journal de travail et les liens vers toutes les preuves enregistrées pendant les tests.
 
 - [Journal de travail](Journal-de-Travail_BorminKiril.xlsx)
 - Premiers essais et captures de l’ancienne version. [P-00][p00], [P-01][p01], [P-02][p02], [P-03][p03], [P-04][p04], [P-05][p05]
