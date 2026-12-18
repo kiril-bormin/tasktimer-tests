@@ -24,6 +24,10 @@ coverage
 frontend/test-results/
 frontend/playwright-report/
 
+# Office / LibreOffice lock files
+~$*.xlsx
+.~lock.*#
+
 # nyc test coverage
 .nyc_output
 

@@ -24,7 +24,7 @@ J’ai commencé par découvrir l’application et vérifier son démarrage. J�
 
 Je résume ici les dates clés et les grandes étapes réalisées au fil du projet.
 
-Le 25.11, j’ai installé le projet et relevé les premiers bugs. Le 09.12, j’ai préparé le plan et lancé les tests unitaires. Le 11.12, j’ai testé l’API et l’interface sur la version de départ, puis j’ai relancé les tests après les corrections. [Journal de travail](Journal-de-Travail_BorminKiril.xlsx), [P-00][p00], [P-06][p06], [P-10][p10]
+Le 25.11, j’ai installé le projet et relevé les premiers bugs. Le 09.12, j’ai préparé le plan et lancé les tests unitaires. Le 11.12, j’ai testé l’API et l’interface sur la version de départ, puis j’ai relancé les tests après les corrections. Le 16.12, j’ai ajouté le test E2E avec navigateur visible (`E2E-05`) et détaillé l’utilisation de la base de données et des fixtures dans le rapport. Le 17.12, j’ai ajouté les textes d’introduction sous chaque titre du rapport. [Journal de travail](Journal-de-Travail_BorminKiril.xlsx), [P-00][p00], [P-06][p06], [P-10][p10], [P-11][p11]
 
 ## 2. Mise en place de l’environnement
 
@@ -93,10 +93,10 @@ En lisant le code, j’ai noté deux problèmes possibles. Les tests du 11.12.20
 
 | ID / critère | Essai | Attendu | Observé | Gravité / priorité |
 | --- | --- | --- | --- | --- |
-| B-09 (CR-1) | PUT avec un ID valide absent de la base (A-08) | 404 | 500 | Moyenne / haute |
-| B-09 (CR-1) | DELETE avec un ID valide absent de la base (A-08) | 404 | 204 | Moyenne / haute |
-| B-10 (CR-4) | POST avec un JSON incomplet (A-09) | 400 | 200 avec une réponse d’erreur | Élevée / haute |
-| B-10 (CR-4) | GET avec une panne de lecture simulée (A-09) | 500 | 200 avec une réponse d’erreur | Élevée / haute |
+| B-09 (CR-1) | PUT avec un ID valide absent de la base (API-06) | 404 | 500 | Moyenne / haute |
+| B-09 (CR-1) | DELETE avec un ID valide absent de la base (API-06) | 404 | 204 | Moyenne / haute |
+| B-10 (CR-4) | POST avec un JSON incomplet (API-07) | 400 | 200 avec une réponse d’erreur | Élevée / haute |
+| B-10 (CR-4) | GET avec une panne de lecture simulée (API-08) | 500 | 200 avec une réponse d’erreur | Élevée / haute |
 
 Avec un ID mal formé comme abc, PUT et DELETE donnaient déjà 400. Le bug B-09 concerne seulement les ID valides qui ne sont pas dans la base. [P-07][p07], [P-10][p10]
 
@@ -244,22 +244,22 @@ Après correction, les tests unitaires et API couvrent 96,06 % des lignes, 95 % 
 
 Je présente ici, pour chacun des dix bugs trouvés, sa cause, la correction appliquée, les tests qui la valident et les fichiers modifiés.
 
-| ID | Cause | Correction | Résultat |
-| --- | --- | --- | --- |
-| B-01 | Liste chargée seulement après un clic | Charger à l’ouverture | Tâche visible au départ (E2E-01) |
-| B-02 | Ligne ajoutée malgré l’erreur | Vérifier le titre et afficher l’erreur | Saisie et liste gardées (E2E-03) |
-| B-03 | Priorité attendue en chiffre, ajout affiché trop tôt | Enregistrer la priorité en texte et attendre l’API | Ajout gardé après rechargement (API-02, E2E-01 et E2E-04) |
-| B-04 | Numéro de ligne envoyé à l’API | Envoyer l’ID MongoDB et attendre l’API | Nouveau titre gardé (API-03 et E2E-02) |
-| B-05 | Le bouton envoyait GET | Envoyer DELETE et attendre l’API | Tâche supprimée après rechargement (API-04 et E2E-02) |
-| B-06 | Date de création changée lors de la modification | Laisser Mongoose gérer les dates | Seule updatedAt change (API-03) |
-| B-07 | Bouton vert, en anglais | Appliquer la charte et traduire les textes | Bouton, priorités et style corrects (UI-01) |
-| B-08 | Toutes les saisies acceptées | Vérifier titre, priorité et description | Saisies invalides refusées, base inchangée (U-02 et API-05) |
-| B-09 | Existence de la tâche mal vérifiée | Renvoyer 404 pour un ID valide mais inconnu | 400 si ID mal formé, 404 si inconnu (API-06) |
-| B-10 | 200 renvoyé en cas d’erreur | Renvoyer 400 pour un JSON incomplet et 500 pour une panne | Bons codes et message d’erreur (API-07 et API-08) |
+| ID | Cause | Correction | Résultat | Preuves (avant / après) | Statut |
+| --- | --- | --- | --- | --- | --- |
+| B-01 | Liste chargée seulement après un clic | Charger à l’ouverture | Tâche visible au départ (E2E-01) | [P-01][p01], [P-08][p08] / [P-11][p11] | Corrigé et vérifié |
+| B-02 | Ligne ajoutée malgré l’erreur | Vérifier le titre et afficher l’erreur | Saisie et liste gardées (E2E-03) | [P-02][p02], [P-08][p08] / [P-11][p11] | Corrigé et vérifié |
+| B-03 | Priorité attendue en chiffre, ajout affiché trop tôt | Enregistrer la priorité en texte et attendre l’API | Ajout gardé après rechargement (API-02, E2E-01 et E2E-04) | [P-03][p03], [P-07][p07], [P-08][p08] / [P-10][p10], [P-11][p11] | Corrigé et vérifié |
+| B-04 | Numéro de ligne envoyé à l’API | Envoyer l’ID MongoDB et attendre l’API | Nouveau titre gardé (API-03 et E2E-02) | [P-04][p04], [P-07][p07], [P-08][p08] / [P-10][p10], [P-11][p11] | Corrigé et vérifié |
+| B-05 | Le bouton envoyait GET | Envoyer DELETE et attendre l’API | Tâche supprimée après rechargement (API-04 et E2E-02) | [P-05][p05], [P-08][p08] / [P-10][p10], [P-11][p11] | Corrigé et vérifié |
+| B-06 | Date de création changée lors de la modification | Laisser Mongoose gérer les dates | Seule updatedAt change (API-03) | [P-00][p00], [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
+| B-07 | Bouton vert, en anglais | Appliquer la charte et traduire les textes | Bouton, priorités et style corrects (UI-01) | [P-01][p01], [P-08][p08] / [P-11][p11], [P-13][p13] | Corrigé et vérifié |
+| B-08 | Toutes les saisies acceptées | Vérifier titre, priorité et description | Saisies invalides refusées, base inchangée (U-02 et API-05) | [P-00][p00], [P-06][p06], [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
+| B-09 | Existence de la tâche mal vérifiée | Renvoyer 404 pour un ID valide mais inconnu | 400 si ID mal formé, 404 si inconnu (API-06) | [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
+| B-10 | 200 renvoyé en cas d’erreur | Renvoyer 400 pour un JSON incomplet et 500 pour une panne | Bons codes et message d’erreur (API-07 et API-08) | [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
 
-Les dix bugs ont été corrigés et vérifiés. [Tests API][p10], [Tests navigateur][p11]
+Les dix bugs ont été corrigés et vérifiés dans le commit `a0917db`, puis complétés par le scénario navigateur visible `E2E-05` et la documentation de la base de données et des fixtures dans le commit `a41413a` (et les textes d’introduction du rapport dans le commit `24de93b`). [Tests API][p10], [Tests navigateur][p11]
 
-Pour retrouver les changements, la validation est dans [validation.js](../backend/src/utils/validation.js). Les routes, les dates et les réponses d’erreur sont dans [tasks.js](../backend/src/routes/tasks.js), [task.js](../backend/src/models/task.js), [taskService.js](../backend/src/services/taskService.js) et [server.js](../backend/src/server.js). Les changements de l’écran sont dans [App.vue](../frontend/src/App.vue).
+Pour retrouver les changements, la validation est dans [validation.js](../backend/src/utils/validation.js). Les routes, les dates et les réponses d’erreur sont dans [tasks.js](../backend/src/routes/tasks.js), [task.js](../backend/src/models/task.js), [taskService.js](../backend/src/services/taskService.js) et [server.js](../backend/src/server.js). Les changements de l’écran sont dans [App.vue](../frontend/src/App.vue) et [index.html](../frontend/index.html).
 
 ## 9. Conclusion et bilan
 
