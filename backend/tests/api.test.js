@@ -102,12 +102,17 @@ for (const [label, invalidFields] of [
 }
 
 for (const method of ['put', 'delete']) {
-  for (const [label, id, status] of [
-    ['mal formé', 'abc', 400],
-    ['inconnu', String(new mongoose.Types.ObjectId()), 404],
+  for (const [label, createId, status] of [
+    ['mal formé', () => 'abc', 400],
+    ['inconnu', () => new mongoose.Types.ObjectId(), 404],
   ]) {
     test(`API-06 · ${method.toUpperCase()} avec un ID ${label}`, async () => {
       await seedTask();
+      const rawId = createId();
+      const id = String(rawId);
+      if (label === 'inconnu') {
+        assert.equal(await Task.collection.findOne({ _id: rawId }), null);
+      }
       const previous = await storedTasks();
       const pending = api[method](`${tasks}/${id}`);
       const response = method === 'put' ? await pending.send(validPayload) : await pending;

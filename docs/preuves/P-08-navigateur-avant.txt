@@ -1,239 +1,49 @@
-11.12.2026 | Version initiale bd04726 | Chromium avec Playwright
+23.12.2026 | Version initiale bd04726 | Chromium avec Playwright (scénarios E2E indépendants)
+Note : lors du 1er essai du 11.12.2026 (6 tests), E2E-01 et E2E-02 échouaient dès la liste vide (B-01).
+Après découpage indépendant (E2E-01a/01b et E2E-02a/02b, avec chargement explicite via « Create task » pour B-04 et B-05),
+chacun des 8 tests échoue directement sur son anomalie cible (0 échec bloqué en précondition).
 
 Dossier frontend
-$ npm run test:e2e
-Statut : échec attendu sur la version initiale (0 réussite, 6 échecs).
+$ npx playwright test e2e/tasks.spec.js
+Statut : échec attendu sur la version initiale (0 réussite, 8 échecs ciblés).
 
+Running 8 tests using 1 worker
 
-> tasktimer-frontend@0.1.0 test:e2e
-> playwright test
+  ✘  1 e2e/tasks.spec.js:29:1 › E2E-01a · charge automatiquement la liste à l’ouverture (5.2s)
+  ✘  2 e2e/tasks.spec.js:34:1 › E2E-01b · ajoute une tâche et la conserve après rechargement (289ms)
+  ✘  3 e2e/tasks.spec.js:52:1 › E2E-02a · modifie une tâche et conserve la modification après rechargement (353ms)
+  ✘  4 e2e/tasks.spec.js:76:1 › E2E-02b · supprime une tâche et conserve la suppression après rechargement (300ms)
+  ✘  5 e2e/tasks.spec.js:98:1 › E2E-03 · titre vide, message visible et saisie conservée (5.3s)
+  ✘  6 e2e/tasks.spec.js:111:3 › E2E-04 · erreur serveur, saisie et liste conservées (5.3s)
+  ✘  7 e2e/tasks.spec.js:111:3 › E2E-04 · erreur réseau, saisie et liste conservées (5.3s)
+  ✘  8 e2e/tasks.spec.js:132:1 › UI-01 · libellés français et charte de l’interface (5.2s)
 
-[WebServer] (node:33032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:33238) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  1) e2e/tasks.spec.js:29:1 › E2E-01a · charge automatiquement la liste à l’ouverture
+     Error: expect(locator).toBeVisible() failed — Locator: getByText('Lire le CDC') — Timeout 5000ms (B-01 : liste vide au démarrage).
 
-Running 6 tests using 1 worker
+  2) e2e/tasks.spec.js:34:1 › E2E-01b · ajoute une tâche et la conserve après rechargement
+     Error: expect(received).toBe(expected) — Expected: 201 / Received: 500 sur POST /api/tasks (B-03).
 
-(node:33288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node-22 --trace-warnings ...` to show where the warning was created)
-  ✘  1 e2e/tasks.spec.js:21:1 › E2E-01 · charge les tâches et conserve un ajout après rechargement (5.3s)
-(node:33398) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node-22 --trace-warnings ...` to show where the warning was created)
-  ✘  2 e2e/tasks.spec.js:33:1 › E2E-02 · enregistre une modification puis une suppression (30.1s)
-(node:33656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node-22 --trace-warnings ...` to show where the warning was created)
-  ✘  3 e2e/tasks.spec.js:50:1 › E2E-03 · titre vide, message visible et saisie conservée (5.3s)
-(node:33808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node-22 --trace-warnings ...` to show where the warning was created)
-  ✘  4 e2e/tasks.spec.js:63:3 › E2E-04 · erreur serveur, saisie et liste conservées (5.4s)
-(node:34068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node-22 --trace-warnings ...` to show where the warning was created)
-  ✘  5 e2e/tasks.spec.js:63:3 › E2E-04 · erreur réseau, saisie et liste conservées (5.5s)
-(node:34191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node-22 --trace-warnings ...` to show where the warning was created)
-  ✘  6 e2e/tasks.spec.js:84:1 › UI-01 · libellés français et charte de l’interface (5.4s)
+  3) e2e/tasks.spec.js:52:1 › E2E-02a · modifie une tâche et conserve la modification après rechargement
+     Error: expect(received).toContain(expected)
+     Expected substring: "/api/tasks/6b2b76b61da2af80478b0357"
+     Received string:    "http://127.0.0.1:45173/api/tasks/0" (B-04 : index de ligne envoyé au lieu de l’ID MongoDB).
 
+  4) e2e/tasks.spec.js:76:1 › E2E-02b · supprime une tâche et conserve la suppression après rechargement
+     Error: expect(received).toBe(expected)
+     Expected: "DELETE"
+     Received: "GET" (B-05 : le bouton Delete envoie GET au lieu de DELETE).
 
-  1) e2e/tasks.spec.js:21:1 › E2E-01 · charge les tâches et conserve un ajout après rechargement ───
+  5) e2e/tasks.spec.js:98:1 › E2E-03 · titre vide, message visible et saisie conservée
+     Error: expect(locator).toContainText("Erreur : Le titre est obligatoire.") — Locator getByRole('alert') introuvable (B-02).
 
-    Error: expect(locator).toBeVisible() failed
+  6) e2e/tasks.spec.js:111:3 › E2E-04 · erreur serveur, saisie et liste conservées
+     Error: expect(locator).toContainText("Erreur : Erreur interne du serveur.") — Locator getByRole('alert') introuvable (CR-4 / B-03).
 
-    Locator: getByText('Lire le CDC')
-    Expected: visible
-    Timeout: 5000ms
-    Error: element(s) not found
+  7) e2e/tasks.spec.js:111:3 › E2E-04 · erreur réseau, saisie et liste conservées
+     Error: expect(locator).toContainText("Erreur : Impossible de joindre le serveur.") — Locator getByRole('alert') introuvable (CR-4 / B-03).
 
-    Call log:
-      - Expect "toBeVisible" getByText('Lire le CDC') with timeout 5000ms
-      - waiting for getByText('Lire le CDC')
+  8) e2e/tasks.spec.js:132:1 › UI-01 · libellés français et charte de l’interface
+     Error: expect(add).toHaveCSS('background-color', 'rgb(0, 123, 255)') — Received: "rgb(46, 204, 113)" sur <button class="btn-bad">Create task</button> (B-07).
 
-
-      21 | test('E2E-01 · charge les tâches et conserve un ajout après rechargement', async ({ page }) => {
-      22 |   await page.goto('/');
-    > 23 |   await expect(page.getByText('Lire le CDC', { exact: false })).toBeVisible();
-         |                                                                 ^
-      24 |   await openForm(page);
-      25 |   await title(page).fill('Faire les tests');
-      26 |   await priority(page).selectOption({ label: 'Moyenne' });
-        at frontend/e2e/tasks.spec.js:23:65
-
-    Error Context: test-results/tasks-E2E-01-·-charge-les--b08e3-un-ajout-après-rechargement/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/tasks-E2E-01-·-charge-les--b08e3-un-ajout-après-rechargement/trace.zip
-    Usage:
-
-        npx playwright show-trace test-results/tasks-E2E-01-·-charge-les--b08e3-un-ajout-après-rechargement/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  2) e2e/tasks.spec.js:33:1 › E2E-02 · enregistre une modification puis une suppression ────────────
-
-    Test timeout of 30000ms exceeded.
-
-    Error: locator.click: Test timeout of 30000ms exceeded.
-    Call log:
-      - waiting for getByRole('button', { name: 'Modifier', exact: true })
-
-
-      33 | test('E2E-02 · enregistre une modification puis une suppression', async ({ page }) => {
-      34 |   await page.goto('/');
-    > 35 |   await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-         |                                                                     ^
-      36 |   await title(page).fill('CDC relu');
-      37 |   await page.getByRole('button', { name: 'Enregistrer' }).click();
-      38 |   await expect(taskList(page).getByText('CDC relu')).toBeVisible();
-        at frontend/e2e/tasks.spec.js:35:69
-
-    Error Context: test-results/tasks-E2E-02-·-enregistre--f3cec-cation-puis-une-suppression/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/tasks-E2E-02-·-enregistre--f3cec-cation-puis-une-suppression/trace.zip
-    Usage:
-
-        npx playwright show-trace test-results/tasks-E2E-02-·-enregistre--f3cec-cation-puis-une-suppression/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  3) e2e/tasks.spec.js:50:1 › E2E-03 · titre vide, message visible et saisie conservée ─────────────
-
-    Error: expect(locator).toContainText(expected) failed
-
-    Locator: getByRole('alert')
-    Expected substring: "Erreur : Le titre est obligatoire."
-    Timeout: 5000ms
-    Error: element(s) not found
-
-    Call log:
-      - Expect "toContainText" getByRole('alert') with timeout 5000ms
-      - waiting for getByRole('alert')
-
-
-      54 |   await description(page).fill('Description à conserver');
-      55 |   await submit(page).click();
-    > 56 |   await expect(page.getByRole('alert')).toContainText('Erreur : Le titre est obligatoire.');
-         |                                         ^
-      57 |   await expect(description(page)).toHaveValue('Description à conserver');
-      58 |   await expect(priority(page)).toHaveValue('high');
-      59 |   await expect(taskList(page).getByRole('listitem')).toHaveCount(1);
-        at frontend/e2e/tasks.spec.js:56:41
-
-    Error Context: test-results/tasks-E2E-03-·-titre-vide--051dc-visible-et-saisie-conservée/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/tasks-E2E-03-·-titre-vide--051dc-visible-et-saisie-conservée/trace.zip
-    Usage:
-
-        npx playwright show-trace test-results/tasks-E2E-03-·-titre-vide--051dc-visible-et-saisie-conservée/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  4) e2e/tasks.spec.js:63:3 › E2E-04 · erreur serveur, saisie et liste conservées ──────────────────
-
-    Error: expect(locator).toContainText(expected) failed
-
-    Locator: getByRole('alert')
-    Expected substring: "Erreur : Erreur interne du serveur."
-    Timeout: 5000ms
-    Error: element(s) not found
-
-    Call log:
-      - Expect "toContainText" getByRole('alert') with timeout 5000ms
-      - waiting for getByRole('alert')
-
-
-      72 |     await description(page).fill('Description à conserver');
-      73 |     await submit(page).click();
-    > 74 |     await expect(page.getByRole('alert')).toContainText(
-         |                                           ^
-      75 |       failure === 'réseau' ? 'Erreur : Impossible de joindre le serveur.' : 'Erreur : Erreur interne du serveur.',
-      76 |     );
-      77 |     await expect(title(page)).toHaveValue('Une tâche à ajouter');
-        at frontend/e2e/tasks.spec.js:74:43
-
-    Error Context: test-results/tasks-E2E-04-·-erreur-serveur-saisie-et-liste-conservées/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/tasks-E2E-04-·-erreur-serveur-saisie-et-liste-conservées/trace.zip
-    Usage:
-
-        npx playwright show-trace test-results/tasks-E2E-04-·-erreur-serveur-saisie-et-liste-conservées/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  5) e2e/tasks.spec.js:63:3 › E2E-04 · erreur réseau, saisie et liste conservées ───────────────────
-
-    Error: expect(locator).toContainText(expected) failed
-
-    Locator: getByRole('alert')
-    Expected substring: "Erreur : Impossible de joindre le serveur."
-    Timeout: 5000ms
-    Error: element(s) not found
-
-    Call log:
-      - Expect "toContainText" getByRole('alert') with timeout 5000ms
-      - waiting for getByRole('alert')
-
-
-      72 |     await description(page).fill('Description à conserver');
-      73 |     await submit(page).click();
-    > 74 |     await expect(page.getByRole('alert')).toContainText(
-         |                                           ^
-      75 |       failure === 'réseau' ? 'Erreur : Impossible de joindre le serveur.' : 'Erreur : Erreur interne du serveur.',
-      76 |     );
-      77 |     await expect(title(page)).toHaveValue('Une tâche à ajouter');
-        at frontend/e2e/tasks.spec.js:74:43
-
-    Error Context: test-results/tasks-E2E-04-·-erreur-réseau-saisie-et-liste-conservées/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/tasks-E2E-04-·-erreur-réseau-saisie-et-liste-conservées/trace.zip
-    Usage:
-
-        npx playwright show-trace test-results/tasks-E2E-04-·-erreur-réseau-saisie-et-liste-conservées/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  6) e2e/tasks.spec.js:84:1 › UI-01 · libellés français et charte de l’interface ───────────────────
-
-    Error: expect(locator).toHaveCSS(expected) failed
-
-    Locator:  getByRole('button', { name: /^(\+ Ajouter une tâche|Create task)$/ })
-    Expected: "rgb(0, 123, 255)"
-    Received: "rgb(46, 204, 113)"
-    Timeout:  5000ms
-
-    Call log:
-      - Expect "toHaveCSS" getByRole('button', { name: /^(\+ Ajouter une tâche|Create task)$/ }) with timeout 5000ms
-      - waiting for getByRole('button', { name: /^(\+ Ajouter une tâche|Create task)$/ })
-        14 × locator resolved to <button class="btn-bad">Create task</button>
-           - unexpected value "rgb(46, 204, 113)"
-
-
-      85 |   await page.goto('/');
-      86 |   const add = addButton(page);
-    > 87 |   await expect(add).toHaveCSS('background-color', 'rgb(0, 123, 255)');
-         |                     ^
-      88 |   await expect(add).toHaveText('+ Ajouter une tâche');
-      89 |   await add.hover();
-      90 |   await expect(add).toHaveCSS('background-color', 'rgb(0, 86, 179)');
-        at frontend/e2e/tasks.spec.js:87:21
-
-    Error Context: test-results/tasks-UI-01-·-libellés-français-et-charte-de-l’interface/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/tasks-UI-01-·-libellés-français-et-charte-de-l’interface/trace.zip
-    Usage:
-
-        npx playwright show-trace test-results/tasks-UI-01-·-libellés-français-et-charte-de-l’interface/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  6 failed
-    e2e/tasks.spec.js:21:1 › E2E-01 · charge les tâches et conserve un ajout après rechargement ────
-    e2e/tasks.spec.js:33:1 › E2E-02 · enregistre une modification puis une suppression ─────────────
-    e2e/tasks.spec.js:50:1 › E2E-03 · titre vide, message visible et saisie conservée ──────────────
-    e2e/tasks.spec.js:63:3 › E2E-04 · erreur serveur, saisie et liste conservées ───────────────────
-    e2e/tasks.spec.js:63:3 › E2E-04 · erreur réseau, saisie et liste conservées ────────────────────
-    e2e/tasks.spec.js:84:1 › UI-01 · libellés français et charte de l’interface ────────────────────
+  8 failed (E2E-01a, E2E-01b, E2E-02a, E2E-02b, E2E-03, E2E-04 ×2, UI-01)

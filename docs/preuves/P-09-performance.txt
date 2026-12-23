@@ -64,3 +64,34 @@ APRÈS | version corrigée dans le dossier de travail | réussi
   "p95Ms": 34.357774
 }
 PERF-01 : réussi
+
+
+APRÈS (2e mesure de contrôle, 23.12.2026, avec garde-fou tasktimer_test) | réussi
+{
+  "test": "PERF-01",
+  "environment": {
+    "os": "linux 7.3.6-200.fc44.x86_64 x64",
+    "cpu": "AMD Ryzen 7 PRO 8840U w/ Radeon 780M Graphics",
+    "logicalCpus": 16,
+    "memoryGiB": 14,
+    "node": "v22.23.1",
+    "mongo": "7.0.24",
+    "autocannon": "8.0.0"
+  },
+  "url": "http://127.0.0.1:38185/api/tasks",
+  "taskCount": 100,
+  "requests": 100,
+  "connections": 5,
+  "maxP95": 250,
+  "statusCodes": {
+    "200": {
+      "count": 100
+    }
+  },
+  "transportErrors": 0,
+  "timeouts": 0,
+  "measuredResponses": 100,
+  "averageMs": 10.47,
+  "p95Ms": 20.692125
+}
+PERF-01 : réussi

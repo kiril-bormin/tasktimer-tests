@@ -1,227 +1,93 @@
-11.12.2026 | Version corrigée dans le dossier de travail | Unitaire, API, contrôle des entrées et couverture
+23.12.2026 | Version corrigée (avec garde-fou tasktimer_test et contrôle d’ID absent vérifié) | Unitaire, API, sécurité et couverture
 
 Dossier backend
 $ npm run test:coverage
 Statut : réussi (8 tests unitaires et 17 tests API).
 
-
 > tasktimer-backend@0.1.0 test:coverage
 > node --experimental-test-coverage --test-coverage-include="src/**/*.js" --test tests/validation.test.js tests/api.test.js
 
-TAP version 13
-# GET /api/tasks 200 8.850 ms - 2
-# GET /api/tasks 200 1.786 ms - 173
-# Subtest: API-01 · liste vide puis liste avec T1
-ok 1 - API-01 · liste vide puis liste avec T1
-  ---
-  duration_ms: 245.714928
-  type: 'test'
-  ...
-# POST /api/tasks 201 9.793 ms - 179
-# Subtest: API-02 · création valide et valeurs enregistrées
-ok 2 - API-02 · création valide et valeurs enregistrées
-  ---
-  duration_ms: 19.324664
-  type: 'test'
-  ...
-# PUT /api/tasks/6b1befcba4c653714b891961 200 6.989 ms - 166
-# Subtest: API-03 · modification, dates du serveur et persistance
-ok 3 - API-03 · modification, dates du serveur et persistance
-  ---
-  duration_ms: 12.474668
-  type: 'test'
-  ...
-# DELETE /api/tasks/6b1befcba4c653714b891966 204 2.365 ms - -
-# GET /api/tasks 200 1.083 ms - 2
-# Subtest: API-04 · suppression en base et dans la liste
-ok 4 - API-04 · suppression en base et dans la liste
-  ---
-  duration_ms: 9.217861
-  type: 'test'
-  ...
-# POST /api/tasks 400 0.140 ms - 120
-# Subtest: API-05 · POST refuse titre vide sans écriture
-ok 5 - API-05 · POST refuse titre vide sans écriture
-  ---
-  duration_ms: 6.222436
-  type: 'test'
-  ...
-# PUT /api/tasks/6b1befcba4c653714b891971 400 0.146 ms - 120
-# Subtest: API-05 · PUT refuse titre vide sans écriture
-ok 6 - API-05 · PUT refuse titre vide sans écriture
-  ---
-  duration_ms: 5.068455
-  type: 'test'
-  ...
-# POST /api/tasks 400 0.227 ms - 120
-# Subtest: API-05 · POST refuse priorité numérique sans écriture
-ok 7 - API-05 · POST refuse priorité numérique sans écriture
-  ---
-  duration_ms: 5.038368
-  type: 'test'
-  ...
-# PUT /api/tasks/6b1befcba4c653714b89197b 400 0.142 ms - 120
-# Subtest: API-05 · PUT refuse priorité numérique sans écriture
-ok 8 - API-05 · PUT refuse priorité numérique sans écriture
-  ---
-  duration_ms: 4.491339
-  type: 'test'
-  ...
-# POST /api/tasks 400 0.137 ms - 120
-# Subtest: API-05 · POST refuse description non textuelle sans écriture
-ok 9 - API-05 · POST refuse description non textuelle sans écriture
-  ---
-  duration_ms: 4.645208
-  type: 'test'
-  ...
-# PUT /api/tasks/6b1befcba4c653714b891985 400 0.140 ms - 120
-# Subtest: API-05 · PUT refuse description non textuelle sans écriture
-ok 10 - API-05 · PUT refuse description non textuelle sans écriture
-  ---
-  duration_ms: 5.445013
-  type: 'test'
-  ...
-# PUT /api/tasks/abc 400 0.174 ms - 43
-# Subtest: API-06 · PUT avec un ID mal formé
-ok 11 - API-06 · PUT avec un ID mal formé
-  ---
-  duration_ms: 5.594284
-  type: 'test'
-  ...
-# PUT /api/tasks/6b1befcba4c653714b891954 404 1.637 ms - 31
-# Subtest: API-06 · PUT avec un ID inconnu
-ok 12 - API-06 · PUT avec un ID inconnu
-  ---
-  duration_ms: 6.797116
-  type: 'test'
-  ...
-# DELETE /api/tasks/abc 400 0.147 ms - 43
-# Subtest: API-06 · DELETE avec un ID mal formé
-ok 13 - API-06 · DELETE avec un ID mal formé
-  ---
-  duration_ms: 4.609382
-  type: 'test'
-  ...
-# DELETE /api/tasks/6b1befcba4c653714b891955 404 1.112 ms - 31
-# Subtest: API-06 · DELETE avec un ID inconnu
-ok 14 - API-06 · DELETE avec un ID inconnu
-  ---
-  duration_ms: 5.349192
-  type: 'test'
-  ...
-# Subtest: API-07 · JSON mal formé et base inchangée
-ok 15 - API-07 · JSON mal formé et base inchangée
-  ---
-  duration_ms: 5.115664
-  type: 'test'
-  ...
-# [TaskTimer] Panne simulée
-# GET /api/tasks 500 1.886 ms - 38
-# Subtest: API-08 · erreur interne du service
-ok 16 - API-08 · erreur interne du service
-  ---
-  duration_ms: 4.633566
-  type: 'test'
-  ...
-# GET /api/tasks 200 1.013 ms - 173
-# PUT /api/tasks/6b1befcba4c653714b8919a6 200 1.327 ms - 171
-# Subtest: API-09 · lecture des priorités historiques et modification d’une ancienne tâche
-ok 17 - API-09 · lecture des priorités historiques et modification d’une ancienne tâche
-  ---
-  duration_ms: 7.708381
-  type: 'test'
-  ...
-# Subtest: U-01 · Données valides
-    # Subtest: accepte la priorité low
-    ok 1 - accepte la priorité low
-      ---
-      duration_ms: 0.974803
-      type: 'test'
-      ...
-    # Subtest: accepte la priorité medium
-    ok 2 - accepte la priorité medium
-      ---
-      duration_ms: 0.093255
-      type: 'test'
-      ...
-    # Subtest: accepte la priorité high
-    ok 3 - accepte la priorité high
-      ---
-      duration_ms: 0.062388
-      type: 'test'
-      ...
-    1..3
-ok 18 - U-01 · Données valides
-  ---
-  duration_ms: 2.355371
-  type: 'suite'
-  ...
-# Subtest: U-02 · Données invalides
-    # Subtest: refuse un titre absent
-    ok 1 - refuse un titre absent
-      ---
-      duration_ms: 0.135755
-      type: 'test'
-      ...
-    # Subtest: refuse un titre vide
-    ok 2 - refuse un titre vide
-      ---
-      duration_ms: 0.070433
-      type: 'test'
-      ...
-    # Subtest: refuse un titre avec seulement des espaces
-    ok 3 - refuse un titre avec seulement des espaces
-      ---
-      duration_ms: 0.057548
-      type: 'test'
-      ...
-    # Subtest: refuse une priorité absente
-    ok 4 - refuse une priorité absente
-      ---
-      duration_ms: 0.130967
-      type: 'test'
-      ...
-    # Subtest: refuse une priorité invalide
-    ok 5 - refuse une priorité invalide
-      ---
-      duration_ms: 0.060794
-      type: 'test'
-      ...
-    1..5
-ok 19 - U-02 · Données invalides
-  ---
-  duration_ms: 0.592114
-  type: 'suite'
-  ...
-1..19
-# tests 25
-# suites 2
-# pass 25
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 990.797641
-# start of coverage report
-# -----------------------------------------------------------------
-# file             | line % | branch % | funcs % | uncovered lines
-# -----------------------------------------------------------------
-# src              |        |          |         | 
-#  models          |        |          |         | 
-#   task.js        | 100.00 |   100.00 |  100.00 | 
-#  routes          |        |          |         | 
-#   tasks.js       |  98.08 |   100.00 |   88.89 | 33
-#  server.js       |  91.30 |    66.67 |  100.00 | 18-19
-#  services        |        |          |         | 
-#   taskService.js |  93.94 |   100.00 |   85.71 | 20-21
-#  utils           |        |          |         | 
-#   validation.js  | 100.00 |   100.00 |  100.00 | 
-# -----------------------------------------------------------------
-# all files        |  96.06 |    95.00 |   88.89 | 
-# -----------------------------------------------------------------
-# end of coverage report
+GET /api/tasks 200 8.700 ms - 2
+GET /api/tasks 200 2.160 ms - 173
+✔ API-01 · liste vide puis liste avec T1 (237.997896ms)
+POST /api/tasks 201 10.420 ms - 179
+✔ API-02 · création valide et valeurs enregistrées (66.978919ms)
+PUT /api/tasks/6b2b768facb290038b014dd5 200 5.990 ms - 166
+✔ API-03 · modification, dates du serveur et persistance (11.54751ms)
+DELETE /api/tasks/6b2b768facb290038b014dda 204 2.913 ms - -
+GET /api/tasks 200 1.118 ms - 2
+✔ API-04 · suppression en base et dans la liste (11.165742ms)
+POST /api/tasks 400 0.149 ms - 120
+✔ API-05 · POST refuse titre vide sans écriture (6.287834ms)
+PUT /api/tasks/6b2b768facb290038b014de5 400 0.179 ms - 120
+✔ API-05 · PUT refuse titre vide sans écriture (5.615738ms)
+POST /api/tasks 400 0.260 ms - 120
+✔ API-05 · POST refuse priorité numérique sans écriture (5.911645ms)
+PUT /api/tasks/6b2b768facb290038b014def 400 0.159 ms - 120
+✔ API-05 · PUT refuse priorité numérique sans écriture (5.254598ms)
+POST /api/tasks 400 0.194 ms - 120
+✔ API-05 · POST refuse description non textuelle sans écriture (5.856311ms)
+PUT /api/tasks/6b2b768facb290038b014df9 400 0.167 ms - 120
+✔ API-05 · PUT refuse description non textuelle sans écriture (5.355017ms)
+PUT /api/tasks/abc 400 0.163 ms - 43
+✔ API-06 · PUT avec un ID mal formé (4.69341ms)
+PUT /api/tasks/6b2b768facb290038b014e04 404 1.830 ms - 31
+✔ API-06 · PUT avec un ID inconnu (7.876646ms)
+DELETE /api/tasks/abc 400 0.173 ms - 43
+✔ API-06 · DELETE avec un ID mal formé (4.623008ms)
+DELETE /api/tasks/6b2b768facb290038b014e11 404 1.390 ms - 31
+✔ API-06 · DELETE avec un ID inconnu (7.930769ms)
+✔ API-07 · JSON mal formé et base inchangée (5.863695ms)
+[TaskTimer] Panne simulée
+GET /api/tasks 500 0.811 ms - 38
+✔ API-08 · erreur interne du service (3.805448ms)
+GET /api/tasks 200 1.260 ms - 173
+PUT /api/tasks/6b2b768facb290038b014e1e 200 2.077 ms - 171
+✔ API-09 · lecture des priorités historiques et modification d’une ancienne tâche (9.936466ms)
+▶ U-01 · Données valides
+  ✔ accepte la priorité low (2.418285ms)
+  ✔ accepte la priorité medium (0.20706ms)
+  ✔ accepte la priorité high (0.117571ms)
+✔ U-01 · Données valides (4.901161ms)
+▶ U-02 · Données invalides
+  ✔ refuse un titre absent (0.248268ms)
+  ✔ refuse un titre vide (0.118042ms)
+  ✔ refuse un titre avec seulement des espaces (0.097934ms)
+  ✔ refuse une priorité absente (0.233981ms)
+  ✔ refuse une priorité invalide (0.1383ms)
+✔ U-02 · Données invalides (1.084803ms)
+ℹ tests 25
+ℹ suites 2
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1115.601755
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------
+ℹ file             | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------
+ℹ src              |        |          |         |
+ℹ  models          |        |          |         |
+ℹ   task.js        | 100.00 |   100.00 |  100.00 |
+ℹ  routes          |        |          |         |
+ℹ   tasks.js       |  98.08 |   100.00 |   88.89 | 33
+ℹ  server.js       |  91.30 |    66.67 |  100.00 | 18-19
+ℹ  services        |        |          |         |
+ℹ   taskService.js |  93.94 |   100.00 |   85.71 | 20-21
+ℹ  utils           |        |          |         |
+ℹ   validation.js  | 100.00 |   100.00 |  100.00 |
+ℹ -----------------------------------------------------------------
+ℹ all files        |  96.06 |    95.00 |   88.89 |
+ℹ -----------------------------------------------------------------
+ℹ end of coverage report
 
-Vérification du point d’entrée du backend avec une URI MongoDB temporaire et un port local libre.
+Périmètre de couverture : 5 fichiers chargés (ci-dessus). Fichiers non chargés par test:coverage :
+- backend/src/db/mongo.js et backend/src/index.js (vérifiés lors du démarrage réel ci-dessous et dans P-12).
+- Lignes non couvertes dans les fichiers chargés : route GET /api/tasks/:id (hors périmètre, tasks.js:33 et taskService.js:20-21) et branche 413 payload trop volumineux (server.js:18-19).
+
+Vérification du point d’entrée du backend avec une URI MongoDB temporaire et un port local libre (11.12.2026) :
 $ node src/index.js
 POST /api/tasks avec un titre et la priorité low : 201.
 GET /api/tasks : 200 avec la tâche créée. Statut : réussi.

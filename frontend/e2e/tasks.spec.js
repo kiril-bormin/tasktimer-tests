@@ -7,10 +7,18 @@ const description = (page) => page.getByRole('textbox', { name: 'Description', e
 const taskList = (page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Tâches' }) });
 const addButton = (page) => page.getByRole('button', { name: /^(\+ Ajouter une tâche|Create task)$/ });
 const submit = (page) => page.getByRole('button', { name: /^(Ajouter|Create)$/ });
-const priority = (page) => page.getByRole('combobox');
+const priority = (page) => page.getByRole('combobox').first();
 
 async function openForm(page) {
   if (!(await title(page).isVisible())) await addButton(page).click();
+}
+
+// Sur la version initiale (B-01), la liste reste vide tant que « Create task » n’est pas cliqué.
+// Ce chargement explicite ne s’active que si ce bouton buggé existe, afin d’isoler B-03, B-04 et B-05 de B-01.
+async function ensureTasksLoaded(page, expectedText = 'Lire le CDC') {
+  const buggyLoadButton = page.getByRole('button', { name: 'Create task', exact: true });
+  if (await buggyLoadButton.isVisible()) await buggyLoadButton.click();
+  await expect(taskList(page).getByText(expectedText, { exact: false })).toBeVisible();
 }
 
 test.beforeEach(async ({ request }) => {
@@ -18,33 +26,73 @@ test.beforeEach(async ({ request }) => {
   expect(response.status()).toBe(204);
 });
 
-test('E2E-01 · charge les tâches et conserve un ajout après rechargement', async ({ page }) => {
+test('E2E-01a · charge automatiquement la liste à l’ouverture', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Lire le CDC', { exact: false })).toBeVisible();
+  await expect(taskList(page).getByText('Lire le CDC', { exact: false })).toBeVisible();
+});
+
+test('E2E-01b · ajoute une tâche et la conserve après rechargement', async ({ page, request }) => {
+  await page.goto('/');
   await openForm(page);
   await title(page).fill('Faire les tests');
   await priority(page).selectOption({ label: 'Moyenne' });
+  const createResponse = page.waitForResponse(
+    (response) => response.url().endsWith('/api/tasks') && response.request().method() === 'POST',
+  );
   await submit(page).click();
+  expect((await createResponse).status()).toBe(201);
   await expect(taskList(page).getByText('Faire les tests')).toBeVisible();
+
   await page.reload();
-  await expect(taskList(page).getByText('Faire les tests')).toBeVisible();
+  await ensureTasksLoaded(page, 'Faire les tests');
+  const tasks = await (await request.get(`${api}/api/tasks`)).json();
+  expect(tasks.some((item) => item.title === 'Faire les tests' && item.priority === 'medium')).toBe(true);
 });
 
-test('E2E-02 · enregistre une modification puis une suppression', async ({ page }) => {
+test('E2E-02a · modifie une tâche et conserve la modification après rechargement', async ({ page, request }) => {
+  const [initialTask] = await (await request.get(`${api}/api/tasks`)).json();
   await page.goto('/');
-  await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-  await title(page).fill('CDC relu');
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await ensureTasksLoaded(page, 'Lire le CDC');
+
+  const row = taskList(page).getByRole('listitem').first();
+  await expect(row).toContainText('Lire le CDC');
+  await row.getByRole('button', { name: /^(Modifier|Edit)$/ }).click();
+  await row.locator('input').first().fill('CDC relu');
+  const updateResponse = page.waitForResponse(
+    (response) => response.url().includes('/api/tasks/') && response.request().method() === 'PUT',
+  );
+  await row.getByRole('button', { name: /^(Enregistrer|Save)$/ }).click();
+  const response = await updateResponse;
+  expect(response.url()).toContain(`/api/tasks/${initialTask._id}`);
+  expect(response.status()).toBe(200);
   await expect(taskList(page).getByText('CDC relu')).toBeVisible();
 
   await page.reload();
-  await expect(taskList(page).getByText('CDC relu')).toBeVisible();
-  await page.getByRole('button', { name: 'Supprimer' }).click();
+  await ensureTasksLoaded(page, 'CDC relu');
+  const [stored] = await (await request.get(`${api}/api/tasks`)).json();
+  expect(stored.title).toBe('CDC relu');
+});
+
+test('E2E-02b · supprime une tâche et conserve la suppression après rechargement', async ({ page, request }) => {
+  const [initialTask] = await (await request.get(`${api}/api/tasks`)).json();
+  await page.goto('/');
+  await ensureTasksLoaded(page, 'Lire le CDC');
+
+  const row = taskList(page).getByRole('listitem').first();
+  await expect(row).toContainText('Lire le CDC');
+  const deleteResponse = page.waitForResponse(
+    (response) => response.url().includes(`/api/tasks/${initialTask._id}`),
+  );
+  await row.getByRole('button', { name: /^(Supprimer|Delete)$/ }).click();
+  const response = await deleteResponse;
+  expect(response.request().method()).toBe('DELETE');
+  expect(response.status()).toBe(204);
   await expect(taskList(page).getByText('Aucune tâche')).toBeVisible();
 
   await page.reload();
   await expect(taskList(page).getByText('Aucune tâche')).toBeVisible();
-  await expect(taskList(page).getByText('CDC relu')).toHaveCount(0);
+  await expect(taskList(page).getByText('Lire le CDC')).toHaveCount(0);
+  expect(await (await request.get(`${api}/api/tasks`)).json()).toEqual([]);
 });
 
 test('E2E-03 · titre vide, message visible et saisie conservée', async ({ page }) => {
