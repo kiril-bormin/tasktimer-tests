@@ -12,5 +12,6 @@ Prérequis pour reproduire les vérifications du projet : Node.js 22 ou 24, npm 
 
 Les suites automatisées démarrent leur propre MongoDB temporaire. Le premier lancement peut télécharger MongoDB et Chromium.
 
-- [Rapport avec le plan de test et les commandes](docs/Rapport.md)
+- [Rapport complet (Markdown)](docs/Rapport.md) et [Rapport final (PDF)](docs/Rapport.pdf)
+- [Stratégie et plan de test (`TESTING.md`)](TESTING.md)
 - [Preuves d’exécution](docs/preuves/)

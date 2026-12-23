@@ -10,271 +10,328 @@ Dimitrios Lymberis
 
 [Introduction](#1-introduction-et-contexte), [Installation](#2-mise-en-place-de-lenvironnement), [Anomalies](#3-analyse-initiale-de-lapplication), [Concept](#4-concept-de-test), [Plan de test](#5-stratégie-et-plan-de-test)
 
-[Commandes](#61-commandes), [Résultats](#7-résultats-et-analyse), [Corrections](#8-corrections-et-vérification), [Bilan](#9-conclusion-et-bilan), [Annexes](#10-annexes)
+[Implémentation et commandes](#6-implémentation-et-exécution-des-tests), [Résultats](#7-résultats-et-analyse), [Corrections](#8-corrections-et-vérification), [Bilan](#9-conclusion-et-bilan), [Annexes](#10-annexes)
 
 ## 1. Introduction et contexte
 
 Dans cette première partie, je présente le contexte du projet, le travail demandé et le déroulement suivi.
 
-DevFactory m’a demandé de tester TaskTimer, une application web de gestion de tâches.
+DevFactory m’a demandé de tester TaskTimer, une application web de gestion de tâches (Vue 3 / Vite, Express / Mongoose / MongoDB).
 
-J’ai commencé par découvrir l’application et vérifier son démarrage. J’ai ensuite noté les problèmes, écrit les tests et corrigé les bugs.
+J’ai suivi la démarche demandée : comprendre l’application, reproduire les anomalies avant correction, automatiser les tests, corriger les bugs, puis relancer toute la campagne.
 
-### 1.1 Planification
+### 1.1 Planification et traçabilité Git
 
-Je résume ici les dates clés et les grandes étapes réalisées au fil du projet.
+Je résume ici les dates clés, les versions d’environnement et le lien entre les commits du dépôt.
 
-Le 25.11, j’ai installé le projet et relevé les premiers bugs. Le 09.12, j’ai préparé le plan et lancé les tests unitaires. Le 11.12, j’ai testé l’API et l’interface sur la version de départ, puis j’ai relancé les tests après les corrections. Le 16.12, j’ai ajouté le test E2E avec navigateur visible (`E2E-05`) et détaillé l’utilisation de la base de données et des fixtures dans le rapport. Le 17.12, j’ai ajouté les textes d’introduction sous chaque titre du rapport. [Journal de travail](Journal-de-Travail_BorminKiril.xlsx), [P-00][p00], [P-06][p06], [P-10][p10], [P-11][p11]
+| Date | Commit | Code applicatif | Travaux réalisés |
+| --- | --- | --- | --- |
+| 25.11.2026 | `b90eb6a` → `da87f4c` | Version initiale buggée (`TaskTimer_Bugged`), **inchangée** | Installation sous Windows (Node.js 24.18.0, npm 11.16.0), exploration manuelle (`P-00` à `P-05`), rapport §§1–3 et journal. |
+| 09.12.2026 | `bd04726` | Toujours la **version initiale buggée** (seuls les tests et docs sont ajoutés) | Passage sous Fedora (Node.js 22.23.1, MongoDB 7.0.24), ajout des tests unitaires (`P-06`) et de `TESTING.md`. |
+| 11.12.2026 | `a0917db` | **Version corrigée** (10 anomalies `B-01` à `B-10`) | Exécution complète sur `bd04726` avant correction (`P-07`, `P-08`, `P-09`), corrections backend/frontend, retests (`P-10`–`P-13`). |
+| 16–18.12.2026 | `a41413a` → `df68e5e` | Titre HTML corrigé (`TaskTimer`), ajout `E2E-05` | Scénario navigateur visible `E2E-05`, section DB/fixtures, introductions du rapport et nettoyage des fichiers lock. |
+| 23.12.2026 | Commit final (remise) | Inchangé (amélioration des tests et docs uniquement) | Garde-fou `tasktimer_test`, découpage E2E indépendant (`E2E-01a/01b`, `E2E-02a/02b`), isolation `B-09`, `TESTING.md`, rapport PDF et journal complet. |
+
+Références : [Journal de travail](Journal-de-Travail_BorminKiril.xlsx), [TESTING.md](../TESTING.md), [P-00][p00], [P-06][p06], [P-10][p10], [P-11][p11].
 
 ## 2. Mise en place de l’environnement
 
-Cette partie explique les outils utilisés, comment installer et démarrer le projet, ainsi que les premiers problèmes rencontrés au lancement.
+Cette partie explique les outils utilisés, comment installer et démarrer le projet, ainsi que les problèmes rencontrés au lancement.
 
-Pour les premiers essais, j’ai utilisé Windows, Node.js 24.18.0 et npm 11.16.0. Le frontend utilise Vue et Vite. Le backend utilise Express, Mongoose et MongoDB.
+Deux postes ont été utilisés : **Windows** (Node.js 24.18.0, npm 11.16.0, MongoDB 8.2.6 en mémoire, Chrome 157) le 25.11 pour la découverte, puis **Fedora Linux** (`7.3.6-200.fc44.x86_64`, Node.js 22.23.1, npm 10.9.8, MongoDB 7.0.24 en mémoire, Chromium 160 / Playwright) du 09.12 au 23.12. Le frontend utilise Vue 3 et Vite ; le backend utilise Express, Mongoose et MongoDB.
 
-Pour lancer le projet, j’installe d’abord les dépendances avec `npm ci` dans les dossiers backend et frontend. Je copie `backend/.env.example` en `backend/.env`, je démarre MongoDB et je lance `npm run dev` dans les deux dossiers.
+Pour installer et lancer manuellement le projet :
 
-Au début, le frontend répondait sur le port 5173 avec un code 200. Le backend ne démarrait pas parce que MongoDB refusait la connexion sur le port 27017 (ECONNREFUSED). Avec une base temporaire, j’ai pu lancer l’API sur le port 3000 et l’interface sur le port 5174. [P-00][p00]
+```bash
+cd backend && npm ci && cp .env.example .env && npm run dev
+cd frontend && npm ci && npm run dev
+```
 
-### 2.1 Connexion à MongoDB
+Au premier lancement du 25.11, le frontend répondait sur le port 5173 (HTTP 200), mais le backend échouait car aucun service MongoDB local n’écoutait sur `127.0.0.1:27017` (`ECONNREFUSED`). J’ai contourné ce blocage avec une base temporaire `mongodb-memory-server`, puis démarré explicitement l’API sur le port 3000 et Vite sur le port 5174 (le 5173 étant déjà occupé) :
 
-Je détaille ici la connexion entre le backend et MongoDB, les vérifications faites et ma méthode pour diagnostiquer un problème d’accès à la base.
+```bash
+# 25.11 (démarrage initial sur base temporaire — P-00)
+MONGODB_URI=mongodb://127.0.0.1:51568/tasktimer_test node src/index.js   # dossier backend (port 3000)
+npx vite --host 127.0.0.1 --port 5174 --strictPort                      # dossier frontend
 
-Pour le lancement normal, le fichier `.env` du backend contient MONGODB_URI. L’exemple pointe vers la base tasktimer sur 127.0.0.1:27017. Pour vérifier le démarrage, je lance MongoDB sur mon poste avec mongodb-memory-server, sans Docker ni mot de passe. Je donne à l’API l’adresse de la base temporaire tasktimer_test avec MONGODB_URI. J’arrête cette base à la fin de l’essai.
+# 11.12 (contrôle après correction sous Fedora — P-12)
+PORT=38411 MONGODB_URI=mongodb://127.0.0.1:39753/tasktimer_test node src/index.js
+TASKTIMER_API_URL=http://127.0.0.1:38411 node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 43319 --strictPort
+```
 
-Le 25.11, l’API a affiché « [MongoDB] connected ». J’ai appelé `GET /api/tasks` directement sur le port 3000 avec une base vide. J’ai reçu 200 avec le tableau vide `[]`. [P-00][p00]
+### 2.1 Connexion à MongoDB et garde-fou
 
-Le 11.12, j’ai refait la vérification après correction sous Fedora, avec Node.js 22.23.1 et MongoDB 7.0.24. MongoDB a répondu au ping avec ok=1. L’appel direct et l’appel depuis Chromium via Vite ont tous les deux donné 200 avec `[]`. La page affichait « Aucune tâche ». J’ai aussi vérifié un ajout, une modification et une suppression dans MongoDB. [P-12][p12], [P-13][p13]
+Je détaille ici la connexion entre le backend et MongoDB, l’URI effective, le garde-fou avant nettoyage et la méthode de diagnostic.
 
-Si je reçois 200 avec un message d’erreur, je vérifie d’abord que MongoDB répond et que je peux lire la collection tasks. Je teste ensuite l’URL directe de l’API, puis l’appel depuis le navigateur. Si l’appel direct échoue aussi, je regarde le message du backend. S’il réussit, je vérifie l’adresse utilisée par Vite.
+- **Base de démonstration (`.env`) :** `MONGODB_URI=mongodb://127.0.0.1:27017/tasktimer`. Jamais utilisée pour les tests destructifs.
+- **Base de test isolée :** les tests démarrent une instance `mongodb-memory-server` sans Docker ni mot de passe. L’URI effective est construite via `database.getUri('tasktimer_test')` sous la forme `mongodb://127.0.0.1:<port_libre>/tasktimer_test` (par exemple `mongodb://127.0.0.1:51568/tasktimer_test` dans [P-00][p00], `mongodb://127.0.0.1:39753/tasktimer_test` dans [P-12][p12]).
+- **Garde-fou avant nettoyage :** dans [database.js](../backend/tests/support/database.js), la fonction `assertIsolatedTestDatabase()` est appelée à la connexion, avant `resetTasks()` (`Task.collection.deleteMany({})`) et avant `seedTask()`. Elle bloque immédiatement toute opération destructive si la connexion n’est pas active (`readyState !== 1`), si la base n’est pas exactement `tasktimer_test` ou si l’hôte n’est pas local (`127.0.0.1`, `localhost` ou `::1`). Côté E2E ([serve-e2e.js](../backend/tests/serve-e2e.js)), le serveur refuse de démarrer si `NODE_ENV === 'production'`, n’écoute que sur `127.0.0.1` et `POST /__test/reset` renvoie `403` à toute requête ne provenant pas d’une adresse loopback.
+
+Le 25.11, l’API a affiché `[MongoDB] connected` et `GET /api/tasks` sur le port 3000 a renvoyé `200 []` ([P-00][p00]). Le 11.12 après correction, le ping MongoDB a donné `ok=1`, l’appel direct et l’appel depuis Chromium via le proxy Vite ont renvoyé `200 []`, et un parcours CRUD complet a été vérifié directement dans la collection `tasks` ([P-12][p12], [P-13][p13]).
+
+Si `GET /api/tasks` renvoie `200` avec un objet `error`, je vérifie d’abord le ping MongoDB et la lecture de la collection `tasks`, puis l’URL directe de l’API (pour isoler un défaut de route/service/middleware) et enfin la requête dans l’onglet Réseau du navigateur et le proxy Vite.
 
 ## 3. Analyse initiale de l’application
 
-Dans cette partie, je présente le fonctionnement de l’application de départ et les bugs repérés avant d’écrire les tests automatisés.
+Dans cette partie, je présente le fonctionnement de l’application de départ et les anomalies relevées avant correction.
 
 ### 3.1 Description des composants et exploration de l’UI et de l’API
 
 Je décris ici comment l’interface, l’API et MongoDB communiquent, ainsi que ma méthode pour observer chaque action.
 
-L’interface utilise `/api/tasks` pour gérer les tâches dans MongoDB. L’API peut afficher la liste, ajouter une tâche, la modifier ou la supprimer.
+En local, le frontend Vue passe par le proxy Vite (`/api` → `http://localhost:3000`) pour appeler les routes Express `/api/tasks`, qui lisent et écrivent la collection `tasks` via Mongoose. Pour chaque action manuelle, j’ai comparé l’affichage écran, la requête/réponse HTTP dans l’onglet Réseau et l’état réel renvoyé par `GET /api/tasks` (puis par lecture directe MongoDB après correction). [P-00][p00], [P-12][p12]
 
-J’ai comparé trois choses pendant les essais dans le navigateur. Je regarde l’action à l’écran, la requête dans le réseau et la liste renvoyée par l’API. Après correction, j’ai aussi lu directement la collection tasks après chaque action. [P-00][p00], [P-12][p12]
+### 3.2 Anomalies observées manuellement avant les tests automatisés
 
-### 3.2 Anomalies observées avant les tests automatisés
+Essais du 25.11.2026 sur `da87f4c` (Windows, base isolée `mongodb://127.0.0.1:51568/tasktimer_test`).
 
-Je liste ici les bugs trouvés lors de mes premiers essais manuels dans le navigateur et sur l’API, avec leur gravité et la façon de les reproduire.
+**État initial commun (`B-01` à `B-06`) :** base vidée, puis création par l’API d’une tâche de référence via le contournement numérique accepté par l’ancien schéma : `POST /api/tasks` avec `{"title":"Tache de reference","priority":2,"description":"Donnees de test"}` → `201` (`_id: 6b06c190331cd00f04a943ec`, `createdAt` = `updatedAt` = `2026-11-25T11:08:00.841Z`). Pour `B-08`, la base est d’abord vidée par `DELETE` sur cette tâche. ([P-00][p00])
 
-Essais du 25.11.2026 sur da87f4c, avec une base de test.
-
-| ID / critère | Essai | Attendu | Observé | Gravité / priorité | Preuve |
+| ID / critère | État initial & requête / action exacte | Attendu | Observé (code, réponse & état) | Gravité / priorité | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| B-01 (CR-1) | Recharger avec une tâche en base | Tâche affichée | Liste vide | Élevée / haute | [P-01][p01] |
-| B-02 (CR-2, CR-4) | Cliquer sur « Create » sans titre, priorité moyenne | Erreur visible, liste inchangée | POST 500, ligne vide, aucun ajout en base | Moyenne / haute | [P-02][p02] |
-| B-03 (CR-1, CR-2, CR-4) | Ajouter « Preparer le rapport », priorité moyenne | Tâche enregistrée | POST 500, tâche visible mais absente en base | Élevée / haute | [P-03][p03] |
-| B-04 (CR-1, CR-4) | Après B-02 et B-03, saisir « Titre modifie » et cliquer sur « Save » | Nouveau titre enregistré | PUT /api/tasks/2, code 400. Seul l’écran change. | Élevée / haute | [P-04][p04] |
-| B-05 (CR-1, CR-4) | Cliquer sur « Delete » sur la tâche de référence, puis recharger la liste | Tâche supprimée | GET sur l’ID, code 200. La tâche revient. | Élevée / haute | [P-05][p05] |
-| B-06 (CR-5) | Modifier par l’API, priorité 3 | Seule updatedAt change | createdAt change | Moyenne / moyenne | [P-00][p00] |
-| B-07 (CR-3, CR-6) | Vérifier le bouton d’ajout | Bleu, en français | Vert, en anglais | Faible / basse | [P-01][p01] |
-| B-08 (CR-2) | Envoyer un titre vide à l’API, priorité 2 | 400, base vide | 201, tâche créée | Élevée / haute | [P-00][p00] |
+| B-01 (CR-1) | 1 tâche en base (`6b06...3ec`). Recharger `http://127.0.0.1:5174/`. | `GET /api/tasks` au chargement, tâche affichée. | Aucune requête `/api` émise ; « No tasks yet. » affiché tant qu’on ne clique pas « Create task ». | Élevée / haute | [P-00][p00], [P-01][p01] |
+| B-02 (CR-2, CR-4) | Liste chargée (`1` tâche). Cliquer « Create » avec `{"title":"","priority":"medium","description":""}`. | Erreur visible, liste et saisie inchangées. | `POST /api/tasks` → `500 {"error":"create failed"}` ; ligne vide ajoutée à l’écran, aucun message, `GET /api/tasks` inchangé (`1` tâche). | Moyenne / haute | [P-00][p00], [P-02][p02] |
+| B-03 (CR-1, CR-2, CR-4) | Liste chargée (`1` tâche). Ajouter `{"title":"Preparer le rapport","priority":"medium","description":""}`. | `201`, tâche persistée en base. | `POST /api/tasks` → `500 {"error":"create failed"}` ; tâche affichée à l’écran mais absente de `GET /api/tasks` (`1` tâche). | Élevée / haute | [P-00][p00], [P-03][p03] |
+| B-04 (CR-1, CR-4) | Liste avec les 2 lignes fantômes + tâche de référence en index `2`. Saisir « Titre modifie », priorité `high`, cliquer « Save ». | `PUT /api/tasks/<ObjectId>` → `200`, persisté. | `PUT /api/tasks/2` avec `{"title":"Titre modifie","priority":"high","description":"Donnees de test"}` → `400 {"error":"invalid task id"}` ; écran modifié mais `GET /api/tasks` garde « Tache de reference ». | Élevée / haute | [P-00][p00], [P-04][p04] |
+| B-05 (CR-1, CR-4) | Tâche `6b06...3ec` visible. Cliquer « Delete », puis relire `GET /api/tasks`. | `DELETE /api/tasks/<ObjectId>` → `204`, supprimée. | `GET /api/tasks/6b06c190331cd00f04a943ec` → `200` ; ligne retirée à l’écran mais tâche toujours renvoyée par `GET /api/tasks` et de retour au rechargement. | Élevée / haute | [P-00][p00], [P-05][p05] |
+| B-06 (CR-5) | Tâche `6b06...3ec` (`createdAt` = `updatedAt` = `11:08:00.841Z`). `PUT /api/tasks/6b06...3ec` avec `{"title":"Titre modifie par API","priority":3}`. | `200`, `createdAt` inchangée, `updatedAt` avancée. | `200` : `createdAt` passe à `11:08:02.104Z` alors que `updatedAt` reste à `11:08:00.841Z`. | Moyenne / moyenne | [P-00][p00] |
+| B-07 (CR-3, CR-6) | Page d’accueil sur `127.0.0.1:5174/`. | Bouton « + Ajouter une tâche » bleu `#007BFF`, Arial/Roboto `14px`, français. | Bouton « Create task » vert `rgb(46, 204, 113)`, police `"Times New Roman", serif` `12px`, libellés anglais (`Create`, `Edit`, `Save`, `Delete`). | Faible / basse | [P-00][p00], [P-01][p01] |
+| B-08 (CR-2) | Base vide. `POST /api/tasks` avec `{"title":"","priority":2}`. | `400` avec `error`, base vide. | `201` avec `{"title":"","description":"","priority":2,"_id":"6b06c192331cd00f04a943fb",...}` ; tâche vide enregistrée en base. | Élevée / haute | [P-00][p00] |
 
-Pour refaire ces essais, je pars d’une base vide puis je crée « Tache de reference » par l’API avec la priorité 2, acceptée par l’ancienne version. Pour B-01, je recharge avec cette tâche en base. Pour B-02 et B-03, je lance les deux ajouts séparément. Les deux POST renvoient « create failed » et la liste côté API contient toujours seulement la tâche de référence. [P-00][p00] (lignes 13 à 38)
+**Justification gravité / priorité :** une gravité **élevée** signale une fonction essentielle inutilisable ou des données fausses/perdues (sans bloquer la poursuite des autres essais) ; la priorité est **haute** dès qu’une action donne l’illusion d’être enregistrée (`B-01` à `B-05`, `B-08`). `B-06` est **moyenne / moyenne** (historique faussé, tâche utilisable). `B-07` est **faible / basse** (gêne visuelle/langue).
 
-Pour B-04, le bouton « Save » envoie le numéro de la ligne à la place de l’ID MongoDB. L’API répond « invalid task id ». L’écran affiche « Titre modifie » mais la tâche enregistrée s’appelle toujours « Tache de reference » d’après la liste renvoyée par l’API. Pour B-05, le clic sur « Delete » enlève la ligne à l’écran. Un nouvel appel à la liste renvoie encore la tâche. [P-00][p00] (lignes 39 à 51)
+### 3.3 Hypothèses issues du code et confirmées par les tests API
 
-Pour B-06, j’ai essayé de modifier la tâche avec l’API. Avec la priorité 3, le PUT a répondu 200. La date de création a changé et la date de modification est restée pareille. [P-00][p00] (lignes 52 à 53)
+En lisant `backend/src/routes/tasks.js` et `backend/src/server.js`, j’ai formulé deux hypothèses confirmées sur `bd04726` le 11.12 (complétées le 23.12 pour isoler la cause de `B-09`). [P-07][p07]
 
-J’ai mis une gravité élevée quand une action importante ne marche pas ou que la base reçoit des données fausses. J’ai mis ces bugs en priorité haute, car l’utilisateur peut perdre un changement ou croire qu’il est enregistré. Le problème de date est de gravité moyenne et de priorité moyenne, car la tâche reste utilisable. Le style du bouton est de gravité faible et de priorité basse. Après le démarrage avec la base temporaire, j’ai pu continuer les tests malgré ces bugs.
+| ID / critère | État initial & requête exacte (`bd04726`) | Attendu | Observé (code & corps) | Gravité / priorité | Preuve |
+| --- | --- | --- | --- | --- | --- |
+| B-09 (CR-1) — `PUT` (isolation) | `T1` en base ; ObjectId généré `6b2b76ab72c80cc6405d771b` vérifié absent (`findOne` → `null`). `PUT /api/tasks/6b2b...71b` avec corps **castable** `{"title":"Lire le CDC","priority":2}`. | `404` avec `error`. | **`200` avec corps `null`** (aucun contrôle `if (!updated)` dans la route). *Note : avec le corps contrat `{"title":"Lire le CDC","priority":"medium"}` (`API-06`), on observait `500 {"error":"update failed"}` à cause du `CastError` sur `priority` (`B-03`), qui masquait le retour `null`.* | Moyenne / haute | [P-07][p07] |
+| B-09 (CR-1) — `DELETE` | Même état (`T1` en base, ObjectId absent vérifié). `DELETE /api/tasks/<absentId>` (sans corps). | `404` avec `error`. | **`204`** (corps vide), alors qu’aucune tâche n’a été supprimée. | Moyenne / haute | [P-07][p07] |
+| B-10 (CR-4) — JSON cassé | `T1` en base. `POST /api/tasks` (`Content-Type: application/json`), corps brut `{"title":` (`API-07`). | `400` avec `error`, base inchangée. | **`200 {"error":"Something went wrong"}`** (middleware d’erreur global). | Élevée / haute | [P-07][p07] |
+| B-10 (CR-4) — panne DB | `Task.find` mocké pour lever `Error('Panne simulée')`. `GET /api/tasks` (`API-08`). | `500` avec `error`. | **`200 {"error":"Something went wrong"}`**. | Élevée / haute | [P-07][p07] |
 
-### 3.3 Hypothèses vérifiées avec les tests API
-
-Cette sous-partie présente deux autres anomalies repérées dans le code backend et vérifiées ensuite avec les tests API.
-
-En lisant le code, j’ai noté deux problèmes possibles. Les tests du 11.12.2026 les ont confirmés sur bd04726. [P-07][p07]
-
-| ID / critère | Essai | Attendu | Observé | Gravité / priorité |
-| --- | --- | --- | --- | --- |
-| B-09 (CR-1) | PUT avec un ID valide absent de la base (API-06) | 404 | 500 | Moyenne / haute |
-| B-09 (CR-1) | DELETE avec un ID valide absent de la base (API-06) | 404 | 204 | Moyenne / haute |
-| B-10 (CR-4) | POST avec un JSON incomplet (API-07) | 400 | 200 avec une réponse d’erreur | Élevée / haute |
-| B-10 (CR-4) | GET avec une panne de lecture simulée (API-08) | 500 | 200 avec une réponse d’erreur | Élevée / haute |
-
-Avec un ID mal formé comme abc, PUT et DELETE donnaient déjà 400. Le bug B-09 concerne seulement les ID valides qui ne sont pas dans la base. [P-07][p07], [P-10][p10]
+Avec un identifiant mal formé (`abc`), `PUT` et `DELETE` renvoyaient déjà `400 {"error":"invalid task id"}` sur `bd04726` ([P-07][p07]).
 
 ## 4. Concept de test
 
-Dans cette partie, je définis ce qui est testé, ce qui est laissé de côté et les critères pour considérer que les corrections sont bonnes.
+Dans cette partie, je définis les objectifs, le périmètre exact, les exclusions et les critères d’entrée et de sortie des campagnes de test.
 
-Je vérifie que la liste s’affiche et que les ajouts, les modifications et les suppressions sont bien enregistrés. Je regarde aussi les dates, les messages d’erreur et les textes en français. La route `GET /api/tasks/:id` est hors du plan.
-
-Pour réussir, la liste doit montrer ce qui est enregistré dans MongoDB. Si une action échoue, un message doit s’afficher. La saisie doit rester dans le formulaire et la liste doit rester comme avant.
-
-Je lance les tests quand la base de test répond, que la liste renvoie un tableau et que la page s’ouvre. Je considère les corrections vérifiées quand les tests passent, que les données invalides ne changent rien en base et que le p95 ne dépasse pas 250 ms.
+- **Objectifs :** vérifier les 6 critères de réception (`CR-1` à `CR-6`) : CRUD persisté dans MongoDB, validation côté interface et API, gestion transparente des erreurs sans faux succès, intégrité des dates serveur (`createdAt`/`updatedAt`), respect de la charte UI/français et tenue en charge de `GET /api/tasks`.
+- **Dans le périmètre :**
+  - Validation unitaire pure de `validateTaskPayload`.
+  - Intégration API sur `GET /api/tasks`, `POST /api/tasks`, `PUT /api/tasks/:id`, `DELETE /api/tasks/:id`, y compris gestion des erreurs (`400`, `404`, `500`), compatibilité des priorités historiques numériques en lecture (`API-09`) et contrôle de sécurité anti-écriture sur saisies invalides (`API-05`).
+  - Parcours E2E et contrôle de la charte UI (`CR-3`, `CR-6`) dans Chromium via Playwright.
+  - Mesure de performance locale de `GET /api/tasks` (`PERF-01`).
+- **Hors périmètre et limites de plateforme :**
+  - `GET /api/tasks/:id` (exclu par le cahier des charges).
+  - Authentification / gestion de comptes, déploiement distant, tests cross-browser (Firefox, Safari/WebKit) et responsive mobile : tests navigateur exécutés uniquement sur **Chromium desktop**.
+  - Mesure de performance effectuée sur **poste local unique** (API + MongoDB en mémoire sur la même machine), non représentative d’une charge réseau de production.
+- **Critères d’entrée :** dépendances installées (`npm ci`), base `tasktimer_test` isolée et vérifiée par le garde-fou, `GET /api/tasks` renvoie un tableau JSON `[]` et la page frontend s’ouvre sur HTTP 200.
+- **Critères de sortie — campagne initiale (avant correction) :**
+  - Minimum obligatoire du cahier des charges exécuté (unitaires, ≥ 3 API, ≥ 2 E2E succès/erreur, 1 sécurité, 1 performance).
+  - Les échecs fonctionnels sont **admis** lorsqu’ils confirment une anomalie documentée (`B-01` à `B-10`), mais chaque cas doit atteindre son action métier cible (pas de simple blocage non analysé).
+- **Critères de sortie — campagne finale (après correction) :**
+  - **100 % des tests automatisés passent** (unitaires, API, sécurité, E2E/UI, performance), zéro régression et compilation frontend (`npm run build`) sans erreur.
+  - Les 6 essais de sécurité (`API-05`) renvoient `400` sans aucune modification de la collection `tasks`.
+  - `PERF-01` obtient 100 réponses `200`, 0 erreur/timeout et un `p95 ≤ 250 ms`.
+- **Gestion des cas non exécutés ou bloqués :** tout cas non exécuté ou bloqué par une précondition défaillante doit être explicitement signalé comme tel (avec sa cause et, si possible, un découpage indépendant pour lever le blocage) ; un échec en précondition n’est jamais compté comme preuve d’une anomalie en aval ni comme un succès.
 
 ## 5. Stratégie et plan de test
 
-Cette partie explique comment j’ai organisé mes tests : l’ordre choisi selon les risques, la gestion de la base de données et des fixtures, puis le détail des cas de test.
+Cette partie explique l’ordre d’exécution selon les risques, l’isolation de la base et des fixtures, puis le détail reproductible de chaque cas de test.
 
 ### 5.1 Risques et ordre des tests
 
-Je classe ici les principaux risques par priorité et j’explique dans quel ordre j’ai lancé les différentes séries de tests.
+Je classe ici les principaux risques par priorité et l’ordre logique retenu pour les suites.
 
-| Priorité | Risque | Bugs |
+| Priorité | Risque utilisateur / données | Anomalies liées |
 | --- | --- | --- |
-| Haute | Tâche manquante ou changement affiché sans être enregistré | B-01 à B-05 |
-| Haute | Saisie invalide enregistrée ou erreur cachée par l’API | B-08 à B-10 |
-| Moyenne | Date de création fausse | B-06 |
-| Basse | Textes en anglais et interface moins claire | B-07 |
+| Haute | Tâche absente ou modification/suppression affichée à l’écran sans persistance MongoDB | B-01 à B-05 |
+| Haute | Saisie invalide enregistrée en base ou erreur serveur/JSON masquée par un code 200 | B-08 à B-10 |
+| Moyenne | Date de création (`createdAt`) écrasée lors d’une modification | B-06 |
+| Basse | Interface en anglais et charte visuelle non respectée | B-07 |
 
-Je commence par les tests unitaires, puis je teste l’API et l’interface. Je termine par le test de performance. Le test de sécurité est dans les tests API. Je vérifie que les saisies invalides sont refusées et que la base ne change pas.
+J’exécute les tests du plus isolé au plus intégré : **1) unitaires** (logique pure, retour immédiat), **2) intégration API et sécurité** (contrats HTTP et persistance réelle), **3) E2E et UI dans Chromium** (actions réelles, rechargement, erreurs visuelles et charte), **4) performance** en dernier (inutile de mesurer la vitesse d’une route encore boguée).
 
-### 5.2 Base de données et fixtures de test
+### 5.2 Base de données, garde-fou et fixtures de test
 
-Ici, je décris comment la base de données est isolée pendant les tests et quelles données de départ (fixtures) permettent de garder des essais reproductibles.
+Chaque niveau isole totalement la base afin de ne jamais toucher la base de démonstration `tasktimer` définie dans `backend/.env` :
 
-#### Utilisation de la base de données lors des tests
+- **Tests unitaires ([validation.test.js](../backend/tests/validation.test.js)) :** aucune base ni serveur HTTP ; `validateTaskPayload` tourne en mémoire.
+- **Tests API ([api.test.js](../backend/tests/api.test.js)) :** `startTestDatabase()` démarre `mongodb-memory-server` sur `mongodb://127.0.0.1:<port>/tasktimer_test`, connecte Mongoose et vérifie `assertIsolatedTestDatabase()`. Avant chaque test (`beforeEach`), `resetTasks()` re-vérifie le garde-fou (`name === 'tasktimer_test'` et hôte loopback) puis vide `tasks` (`deleteMany({})`). Les assertions relisent directement MongoDB avec `storedTasks()` (`Task.collection.find().sort({ _id: 1 }).toArray()`).
+- **Tests E2E ([tasks.spec.js](../frontend/e2e/tasks.spec.js) et [headed.spec.js](../frontend/e2e/headed.spec.js)) :** Playwright lance [serve-e2e.js](../backend/tests/serve-e2e.js) sur `127.0.0.1:43100` (qui refuse `NODE_ENV=production` et démarre sa propre instance `tasktimer_test`). Avant chaque scénario, `POST /__test/reset` vérifie l’origine loopback, exécute `resetTasks()` (avec garde-fou) et réinsère la fixture `T1`.
+- **Performance ([performance.js](../backend/tests/performance.js)) :** démarre son instance `tasktimer_test`, insère 100 tâches, exécute 100 `GET /api/tasks`, puis ferme serveur et base dans `finally`.
 
-Chaque niveau de test utilise la base de données différemment afin d’isoler les essais et de ne jamais modifier la base de démonstration définie dans `backend/.env` (`tasktimer`) :
-
-- **Tests unitaires ([validation.test.js](../backend/tests/validation.test.js)) :** aucune base de données ni serveur HTTP. La fonction `validateTaskPayload` est exécutée directement en mémoire.
-- **Tests d’intégration API ([api.test.js](../backend/tests/api.test.js)) :** au démarrage de la suite (`before`), `startTestDatabase()` démarre une instance dédiée de `mongodb-memory-server` sur un port libre avec la base `tasktimer_test`, puis y connecte Mongoose. Avant chaque test (`beforeEach`), `resetTasks()` vide la collection `tasks` (`Task.collection.deleteMany({})`) pour garantir l’indépendance entre les cas. En plus du code HTTP et du JSON renvoyé, les tests relisent directement MongoDB avec `storedTasks()` (`Task.collection.find()`) pour vérifier la persistance réelle (ou l’absence d’écriture lors d’une requête rejetée dans `API-05`, `API-06` et `API-07`). En fin de suite (`after`), Mongoose est déconnecté et MongoDB en mémoire est arrêté.
-- **Tests E2E navigateur ([tasks.spec.js](../frontend/e2e/tasks.spec.js) et [headed.spec.js](../frontend/e2e/headed.spec.js)) :** Playwright démarre automatiquement le serveur de test [serve-e2e.js](../backend/tests/serve-e2e.js) (sur `127.0.0.1:43100`), qui lance sa propre instance `mongodb-memory-server` (`tasktimer_test`). Avant chaque scénario (`test.beforeEach`), Playwright appelle `POST /__test/reset` : cette route, exposée uniquement par `serve-e2e.js` en local et absente de `src/server.js`, vide la collection puis réinsère la tâche de référence `T1`. Les tests rechargent ensuite la page (`page.reload()`) pour vérifier que l’état affiché provient bien de MongoDB. À la fin de la suite, Playwright arrête `serve-e2e.js` (`SIGTERM`), qui ferme la base temporaire.
-- **Test de performance ([performance.js](../backend/tests/performance.js)) :** démarre sa propre instance `mongodb-memory-server` (`tasktimer_test`), insère 100 tâches, exécute les 100 requêtes `GET /api/tasks`, puis arrête le serveur et la base dans le bloc `finally`.
-
-#### Fixtures de test
-
-Les **fixtures** regroupent les données de départ prédéfinies et les fonctions d’initialisation qui placent l’application dans un état connu et reproductible avant chaque test :
-
-| Fixture / mécanisme | Fichier | Rôle dans les tests |
+| Fixture / mécanisme | Fichier | Données exactes et rôle |
 | --- | --- | --- |
-| `referenceTask` (`T1`) | [database.js](../backend/tests/support/database.js) | Tâche de référence : titre « Lire le CDC », priorité `medium`, description vide, `createdAt` et `updatedAt` fixées à `2026-11-25T10:00:00Z`. Les dates connues permettent de vérifier que `createdAt` reste inchangée lors d’un `PUT` (`API-03`, `API-09`) et que le serveur ignore les dates client (`API-02`). |
-| `startTestDatabase()`, `resetTasks()`, `seedTask(fields)` | [database.js](../backend/tests/support/database.js) | Préparent la base isolée, vident `tasks` et insèrent `T1` avec des surcharges ciblées selon le cas (par exemple `{ description: 'Ancienne description' }` dans `API-03`, ou `{ priority: 2 }` pour simuler une ancienne donnée en base dans `API-09`). |
-| Jeux de payloads (`validPayload`, `invalidCases`, table `API-05`) | [validation.test.js](../backend/tests/validation.test.js), [api.test.js](../backend/tests/api.test.js) | Fournissent les entrées valides et invalides (titre absent/vide/espaces, priorité absente ou numérique, description non textuelle) pour les tests unitaires et de sécurité API. |
-| Fixtures Playwright (`page`, `request`) + `POST /__test/reset` | [tasks.spec.js](../frontend/e2e/tasks.spec.js), [headed.spec.js](../frontend/e2e/headed.spec.js), [serve-e2e.js](../backend/tests/serve-e2e.js) | Playwright crée une page isolée (`page`) et un client HTTP (`request`) par test ; `beforeEach` réinitialise la base exactement sur `{ T1 }` avant chaque scénario. |
-| Jeu de 100 tâches (`Tâche 1` à `Tâche 100`) | [performance.js](../backend/tests/performance.js) | Généré à partir de `referenceTask` pour mesurer `GET /api/tasks` sur un volume réaliste et reproductible (`PERF-01`). |
+| `referenceTask` (`T1`) | [database.js](../backend/tests/support/database.js) | `{ title: "Lire le CDC", priority: "medium", description: "", createdAt: 2026-11-25T10:00:00Z, updatedAt: 2026-11-25T10:00:00Z }`. Dates connues pour vérifier `createdAt`/`updatedAt` (`API-02`, `API-03`, `API-09`). |
+| `startTestDatabase()`, `assertIsolatedTestDatabase()`, `resetTasks()`, `seedTask(fields)` | [database.js](../backend/tests/support/database.js) | Démarre `tasktimer_test`, empêche toute écriture/suppression hors base de test locale, réinitialise `tasks` et insère `T1` avec surcharges (`{ description: "Ancienne description" }` dans `API-03`, `{ priority: 2 }` dans `API-09`). |
+| Jeux de payloads & mocks | [validation.test.js](../backend/tests/validation.test.js), [api.test.js](../backend/tests/api.test.js) | `validPayload = { title: "Lire le CDC", priority: "medium" }` ; cas invalides unitaires/API ; panne simulée via `context.mock.method(Task, 'find', () => { throw new Error('Panne simulée'); })`. |
+| `POST /__test/reset` + `page.route` | [serve-e2e.js](../backend/tests/serve-e2e.js), [tasks.spec.js](../frontend/e2e/tasks.spec.js) | Remet la base à `{ T1 }` avant chaque scénario ; `page.route('**/api/tasks', ...)` simule `500` ou coupure réseau (`route.abort()`) dans `E2E-04`. |
+| 100 tâches (`Tâche 1` à `Tâche 100`) | [performance.js](../backend/tests/performance.js) | Clonées depuis `T1` pour mesurer `GET /api/tasks` sous charge reproductible (`PERF-01`). |
 
 ### 5.3 Cas de test
 
-Les tableaux suivants regroupent tous les cas de test prévus par niveau, avec le résultat attendu et ce qui a été observé avant puis après les corrections.
+Les tableaux suivants précisent l’état initial, les données/étapes exactes, le résultat attendu et les résultats avant/après correction.
 
-#### Tests unitaires
+#### Tests unitaires (8 essais)
 
-Ces cas testent uniquement la validation des tâches en mémoire, sans base de données ni serveur HTTP.
+État initial : aucun (exécution en mémoire sans base ni réseau).
 
-| ID | Essai | Attendu | Avant | Après | Preuves |
+| ID | Données et étapes exactes | Attendu | Avant (`bd04726`) | Après | Preuves |
 | --- | --- | --- | --- | --- | --- |
-| U-01 (CR-2) | Titre A, priorités low, medium et high | Trois priorités acceptées | 3 sur 3 | 3 sur 3 | [P-06][p06], [P-10][p10] |
-| U-02 (CR-2, B-08) | Titre absent, vide ou avec seulement des espaces, priorité absente ou en chiffre | Cinq saisies refusées | 0 sur 5 | 5 sur 5 | [P-06][p06], [P-10][p10] |
+| U-01 (CR-2) | Appeler `validateTaskPayload({ title: "A", priority })` pour `low`, `medium`, `high` (3 essais). | `true` (3/3) | 3 sur 3 | 3 sur 3 | [P-06][p06], [P-10][p10] |
+| U-02 (CR-2, B-08) | À partir de `T1`, tester 5 cas : titre absent, `title: ""`, `title: "   "`, priorité absente, `priority: 2` (5 essais). | `false` (5/5) | 0 sur 5 (tous acceptés) | 5 sur 5 | [P-06][p06], [P-10][p10] |
 
-#### Tests API
+#### Tests API et sécurité (17 essais)
 
-Ces cas vérifient les routes de l’API, les codes HTTP, le refus des saisies invalides et l’état réel dans MongoDB.
+État initial : base `tasktimer_test` vidée par `resetTasks()` avant chaque essai, puis `seedTask()` si indiqué.
 
-| ID | Essai | Attendu | Avant | Après | Preuves |
+| ID | État initial, requête et données exactes | Attendu | Avant (`bd04726`) | Après | Preuves |
 | --- | --- | --- | --- | --- | --- |
-| API-01 (CR-1) | `GET /api/tasks`, base vide puis avec T1 | 200 avec `[]`, puis 200 avec T1 | Réussi | Réussi | [P-07][p07], [P-10][p10] |
-| API-02 (CR-1, CR-2, CR-5, B-03) | POST de T1 sans description, avec dates client | 201, ID MongoDB, description vide et dates serveur en base | 500 | Réussi | [P-07][p07], [P-10][p10] |
-| API-03 (CR-1, CR-5, B-06) | PUT sur T1, nouveau titre, priorité high, dates client, sans description | 200, titre et priorité changés, description vide. Seule updatedAt change. | 500. Avec une priorité en chiffre, createdAt changeait. | Réussi | [P-00][p00], [P-07][p07], [P-10][p10] |
-| API-04 (CR-1) | DELETE de T1, puis relire la liste | 204 sans contenu, T1 supprimée en base | Réussi | Réussi | [P-07][p07], [P-10][p10] |
-| API-05 (CR-2, B-08) | POST et PUT avec un titre vide, une priorité en chiffre ou une description non textuelle | 400 avec error, base inchangée | 0 sur 6. Priorité en chiffre enregistrée. | 6 sur 6 | [P-07][p07], [P-10][p10] |
-| API-06 (CR-1, B-09) | PUT avec données valides et DELETE, avec abc puis un ID inconnu | 400 pour abc, 404 pour l’ID inconnu, base inchangée | 2 sur 4. Code 500 ou 204 pour l’ID inconnu. | 4 sur 4 | [P-07][p07], [P-10][p10] |
-| API-07 (CR-4, B-10) | POST avec un JSON incomplet et T1 en base | 400 avec error, base inchangée | 200 | Réussi | [P-07][p07], [P-10][p10] |
-| API-08 (CR-4, B-10) | Panne MongoDB simulée pendant `GET /api/tasks` | 500 avec error | 200 | Réussi | [P-07][p07], [P-10][p10] |
-| API-09 (CR-1, CR-2) | Lire une ancienne tâche avec la priorité 2, puis passer à medium | medium affiché et enregistré, createdAt gardée | 2 dans la liste | Réussi | [P-07][p07], [P-10][p10] |
+| API-01 (CR-1) | Base vide → `GET /api/tasks`, puis `seedTask()` (`T1`) → `GET /api/tasks`. | `200 []`, puis `200` contenant `T1`. | Réussi | Réussi | [P-07][p07], [P-10][p10] |
+| API-02 (CR-1, CR-2, CR-5, B-03) | Base vide. `POST /api/tasks` avec `{"title":"Lire le CDC","priority":"medium","createdAt":"2026-11-25T10:00:00Z","updatedAt":"2026-11-25T10:00:00Z"}`. | `201`, `_id` ObjectId, `description: ""`, dates serveur `> T1.createdAt`, document identique en base. | Échec (`500`) | Réussi | [P-07][p07], [P-10][p10] |
+| API-03 (CR-1, CR-5, B-06) | `T1` avec `description: "Ancienne description"`. `PUT /api/tasks/<T1._id>` avec `{"title":"CDC relu","priority":"high","createdAt":"2020-01-01T00:00:00Z","updatedAt":"2020-01-01T00:00:00Z"}`. | `200`, `description: ""`, `createdAt` inchangée, `updatedAt` avancée, persisté. | Échec (`500` ; `createdAt` écrasée avec `priority: 3` en `P-00`) | Réussi | [P-00][p00], [P-07][p07], [P-10][p10] |
+| API-04 (CR-1) | `T1` en base. `DELETE /api/tasks/<T1._id>`, puis `storedTasks()` et `GET /api/tasks`. | `204` corps vide, base et liste vides. | Réussi | Réussi | [P-07][p07], [P-10][p10] |
+| API-05 (Sécurité, CR-2, B-08) | `T1` en base. Relever `storedTasks()`. Envoyer `POST /api/tasks` et `PUT /api/tasks/<T1._id>` avec 3 payloads invalides : `title: ""`, `priority: 2`, `description: 42` (6 essais, détaillés au §7). | `400` avec `error`, `storedTasks()` strictement identique avant/après (6/6). | 0 sur 6 (`201`/`200` avec écriture en base sur `priority: 2`, `500` sur les 4 autres) | 6 sur 6 | [P-07][p07], [P-10][p10] |
+| API-06 (CR-1, B-09) | `T1` en base. `PUT` (corps `validPayload`) et `DELETE` avec `id = "abc"`, puis avec un `ObjectId` généré vérifié absent (`findOne` → `null`) (4 essais). | `400` pour `abc` (2/2), `404` pour ID absent (2/2), `error` non vide, base inchangée. | 2 sur 4 (`abc` OK ; ID absent : `500` en `PUT` ou `200 null` en castable, `204` en `DELETE`) | 4 sur 4 | [P-07][p07], [P-10][p10] |
+| API-07 (CR-4, B-10) | `T1` en base. `POST /api/tasks` (`application/json`), corps tronqué `{"title":`. | `400` avec `error`, base inchangée. | Échec (`200`) | Réussi | [P-07][p07], [P-10][p10] |
+| API-08 (CR-4, B-10) | Remplacer `Task.find` par `context.mock.method(Task, 'find', () => { throw new Error('Panne simulée'); })`. Appeler `GET /api/tasks`. | `500` avec `error`. | Échec (`200`) | Réussi | [P-07][p07], [P-10][p10] |
+| API-09 (CR-1, CR-2) | `seedTask({ priority: 2 })`. `GET /api/tasks`, puis `PUT /api/tasks/<id>` avec `validPayload`. | `medium` renvoyé au `GET`, sauvegardé en texte au `PUT`, `createdAt` conservée. | Échec (`2` renvoyé) | Réussi | [P-07][p07], [P-10][p10] |
 
-#### Tests navigateur et performance
+#### Tests navigateur et performance (8 essais avant → 9 après + 1 performance)
 
-Ces cas vérifient le parcours complet dans Chromium, l’affichage de l’interface et le temps de réponse de l’API sous charge.
+État initial E2E : `POST /__test/reset` place exactement `{ T1 }` en base avant chaque test. Pour isoler `B-03`, `B-04` et `B-05` de `B-01` sur la version buggée, `E2E-02a` et `E2E-02b` cliquent explicitement sur le bouton buggé `Create task` uniquement s’il existe ; sur la version corrigée, ce bouton n’existe plus et la liste est vérifiée directement.
 
-| ID | Essai | Attendu | Avant | Après | Preuves |
+| ID | Étapes et assertions mesurables | Attendu | Avant (`bd04726`) | Après | Preuves |
 | --- | --- | --- | --- | --- | --- |
-| E2E-01 (CR-1, B-01, B-03) | Ouvrir avec T1, ajouter « Faire les tests » en priorité moyenne et recharger | T1 visible au départ, ajout gardé après rechargement | T1 absente au départ | Réussi | [P-08][p08], [P-11][p11] |
-| E2E-02 (CR-1, B-04, B-05) | Modifier puis supprimer T1. Recharger après chaque action. | Nouveau titre gardé, tâche supprimée après rechargement | Liste vide au départ | Réussi | [P-00][p00], [P-08][p08], [P-11][p11] |
-| E2E-03 (CR-2, CR-4, B-02) | Ajouter sans titre, priorité « Élevée » et description remplie | Erreur visible, description, priorité et liste gardées | Aucun message | Réussi | [P-08][p08], [P-11][p11] |
-| E2E-04 (CR-4, B-03) | Ajout avec 500 puis coupure réseau, tous deux simulés | Erreur visible, champs et liste gardés | 0 sur 2 | 2 sur 2 | [P-08][p08], [P-11][p11] |
-| E2E-05 (CR-1, CR-3) | Parcours complet dans un navigateur Chromium visible (`headless: false`, `slowMo: 250 ms`) : ajout, rechargement, modification, rechargement, suppression et rechargement | Ajout, modification et suppression visibles en direct et conservés après chaque rechargement ; seule T1 reste à la fin | — (ajouté après correction) | Réussi | [P-11][p11] |
-| UI-01 (CR-3, CR-6, B-07) | Vérifier la page et une erreur de saisie dans Chromium | Français, Arial/Roboto 14 px, noir sur fond clair. Bouton « + Ajouter une tâche » #007BFF, survol #0056b3. Erreur sous le bouton #c1121f sur #ffeef0. | Bouton vert, texte en anglais | Réussi | [P-01][p01], [P-08][p08], [P-11][p11] |
-| PERF-01 (CR-1) | 100 tâches medium, 100 `GET /api/tasks` sur 5 connexions | 100 réponses 200, zéro erreur, p95 ≤ 250 ms | Réussi, 30,60 ms | Réussi, 34,36 ms | [P-09][p09] |
+| E2E-01a (CR-1, B-01) | Ouvrir `/` sans cliquer. Vérifier que `Lire le CDC` est visible. | `T1` visible dès l’ouverture. | Échec direct sur B-01 (liste vide) | Réussi | [P-08][p08], [P-11][p11] |
+| E2E-01b (CR-1, B-03) | Ouvrir `/`, ouvrir le formulaire si masqué, saisir « Faire les tests » + « Moyenne », soumettre, capter `POST /api/tasks`, recharger et contrôler `GET /api/tasks`. | `POST` `201`, tâche visible après rechargement et présente en base. | Échec direct sur B-03 (`POST` `500`) | Réussi | [P-08][p08], [P-11][p11] |
+| E2E-02a (CR-1, B-04) | Ouvrir `/` (charger `T1` si bouton `Create task` présent), cliquer `Modifier`/`Edit`, saisir « CDC relu », cliquer `Enregistrer`/`Save`, vérifier URL/statut `PUT`, recharger et lire l’API. | `PUT /api/tasks/<T1._id>` → `200`, « CDC relu » conservé après rechargement et en base. | Échec direct sur B-04 (`PUT /api/tasks/0`) | Réussi | [P-00][p00], [P-08][p08], [P-11][p11] |
+| E2E-02b (CR-1, B-05) | Ouvrir `/` (charger `T1` si bouton `Create task` présent), cliquer `Supprimer`/`Delete`, capter la requête, recharger et lire l’API. | `DELETE /api/tasks/<T1._id>` → `204`, « Aucune tâche » et `GET /api/tasks` = `[]`. | Échec direct sur B-05 (méthode `GET` au lieu de `DELETE`) | Réussi | [P-00][p00], [P-08][p08], [P-11][p11] |
+| E2E-03 (CR-2, CR-4, B-02) | Ouvrir `/`, laisser le titre vide, choisir « Élevée », saisir « Description à conserver », soumettre. | Alerte « Erreur : Le titre est obligatoire. », saisie conservée, `1` tâche en liste. | Échec direct sur B-02 (aucune alerte) | Réussi | [P-08][p08], [P-11][p11] |
+| E2E-04 (CR-4, B-03) | Intercepter `POST /api/tasks` avec `page.route` → `500` puis `route.abort()` (2 essais). Remplir titre/description et soumettre. | Alerte visible, champs et liste inchangés (`1` tâche) dans les 2 cas. | 0 sur 2 (aucune alerte) | 2 sur 2 | [P-08][p08], [P-11][p11] |
+| E2E-05 (CR-1, CR-3) | Parcours complet dans Chromium visible (`headless: false`, `slowMo: 250`) : ajout, reload, modification, reload, suppression, reload ([headed.spec.js](../frontend/e2e/headed.spec.js)). | Toutes les actions visibles en direct et conservées après chaque rechargement ; seule `T1` reste. | — (ajouté après correction) | Réussi | [P-11][p11] |
+| UI-01 (CR-3, CR-6, B-07) | Vérifier CSS calculés et textes dans Chromium : bouton « + Ajouter une tâche » `#007BFF` / survol `#0056b3`, Arial/Roboto `14px`, liste noire sur blanc, priorités françaises, erreur `#c1121f` sur `#ffeef0`. | Charte et libellés français conformes. | Échec direct sur B-07 (bouton vert `Create task`) | Réussi | [P-01][p01], [P-08][p08], [P-11][p11] |
+| PERF-01 (CR-1) | 100 tâches `medium`, 100 `GET /api/tasks` sur 5 connexions (`autocannon`). | 100 × `200`, 0 erreur/timeout, `p95 ≤ 250 ms`. | Réussi (`30,60 ms`) | Réussi (`34,36 ms` puis `20,69 ms`) | [P-09][p09] |
 
 ## 6. Implémentation et exécution des tests
 
-Dans cette partie, je présente les outils utilisés pour écrire les tests, où ils sont rangés dans le projet et comment les lancer.
+Dans cette partie, je justifie les outils choisis pour ce projet et je regroupe les commandes reproductibles.
 
-J’ai écrit les tests unitaires avec node:test pour vérifier la validation sans base ni réseau. Avec Supertest, je vérifie les réponses de l’API et ce qui est enregistré dans MongoDB. Avec Playwright, je vérifie le style et ce qui se passe à l’écran après un rechargement ou une erreur, dont un scénario dédié avec navigateur Chromium visible ([headed.spec.js](../frontend/e2e/headed.spec.js), configuré avec `headless: false` et `slowMo: 250`). Pour la performance, j’utilise autocannon pour envoyer plusieurs requêtes en même temps. Pour trouver le p95, le script classe les 100 temps de réponse du plus court au plus long et prend le 95e.
+- **`node:test` + `node:assert/strict` (unitaires et runner API) :** intégré nativement à Node.js 22/24, zéro dépendance supplémentaire ni configuration Babel/ESM (le projet utilise `"type": "module"`), et fournit directement `--experimental-test-coverage` et `context.mock.method` pour simuler la panne `API-08`. Plus léger que Jest ou Mocha pour un petit backend Express.
+- **`Supertest` (intégration API et sécurité) :** exécute les requêtes HTTP directement sur l’instance Express (`app`) en mémoire sans démarrer de serveur externe ni gérer de conflits de port, tout en vérifiant facilement statuts et corps JSON.
+- **`Playwright` (E2E et charte UI) :** pilote un vrai navigateur Chromium avec démarrage automatique de `serve-e2e.js` et Vite (`webServer`), attend les éléments sans délais arbitraires, vérifie les styles CSS calculés et le survol (`:hover`) exigés par `CR-6`, et intercepte le réseau (`page.route`) pour simuler `500` et coupure réseau (`E2E-04`). Plus direct que Selenium et plus complet que des tests DOM simulés (jsdom).
+- **`autocannon` (performance) :** bibliothèque Node.js scriptable dans `backend/tests/performance.js` qui gère exactement un nombre fixé de requêtes et de connexions parallèles (`amount: 100`, `connections: 5`) et expose l’événement `response` pour collecter les 100 latences exactes sans installer d’outil externe (comme `k6` ou `ab`).
 
-Les tests unitaires, API et performance sont dans backend/tests. Les tests Playwright sont dans frontend/e2e. J’ai lancé les tests sur la version de départ bd04726 et gardé les résultats, même quand un test échouait. Après les corrections, j’ai relancé toutes les séries pour voir si un changement avait cassé un test qui marchait déjà.
+Les tests unitaires, API et performance sont dans `backend/tests/` ; les tests Playwright sont dans `frontend/e2e/`.
 
 ### 6.1 Commandes
 
-Je regroupe ici les prérequis et les commandes à lancer pour exécuter chaque série de tests et compiler le frontend.
-
-Pour lancer les tests, j’utilise Node.js 22 ou 24. Après `npm ci` dans les deux dossiers, j’installe Chromium une fois avec `npx playwright install chromium` dans le dossier frontend. MongoDB peut se télécharger au premier test qui en a besoin.
+Prérequis : Node.js 22 ou 24, `npm ci` dans `backend/` et `frontend/`, et une fois `npx playwright install chromium` dans `frontend/`.
 
 | Dossier | Commande | Ce que je vérifie |
 | --- | --- | --- |
-| backend | `npm run test:unit` | Validation sans base |
-| backend | `npm run test:api` | Réponses de l’API et données en base |
-| backend | `npm run test:coverage` | Couverture des tests unitaires et API |
-| frontend | `npm run test:e2e` | Tous les tests navigateur Playwright (dont `E2E-05` avec navigateur visible) |
-| frontend | `npm run test:e2e:visible` | Scénario `E2E-05` seul dans un navigateur Chromium visible |
-| frontend | `npm run test:e2e:headed` | Tous les tests Playwright avec navigateur visible |
-| backend | `npm run test:perf` | Temps de réponse et erreurs sous charge |
-| frontend | `npm run build` | Compilation du frontend |
+| backend | `npm run test:unit` | 8 tests unitaires de validation, sans base ni réseau |
+| backend | `npm run test:api` | 17 tests API et sécurité avec base `tasktimer_test` isolée |
+| backend | `npm run test:coverage` | 25 tests unitaires + API et rapport de couverture backend |
+| frontend | `npm run test:e2e` | Tous les tests Playwright (8 dans `tasks.spec.js` + `E2E-05` visible) |
+| frontend | `npx playwright test e2e/tasks.spec.js` | Les 8 tests E2E/UI indépendants en mode headless |
+| frontend | `npm run test:e2e:visible` | Scénario `E2E-05` seul dans Chromium visible (`slowMo: 250`) |
+| frontend | `npm run test:e2e:headed` | Tous les tests Playwright dans Chromium visible |
+| backend | `npm run test:perf` | 100 `GET /api/tasks` (5 connexions) et calcul du `p95` |
+| frontend | `npm run build` | Compilation de production Vite |
 
-Pour les tests navigateur, l’API utilise le port 43100 et Vite le port 45173. Si un port est déjà pris, je peux le changer avec `TASKTIMER_TEST_PORT` pour l’API ou `TASKTIMER_E2E_PORT` pour Vite. Le test de performance choisit un port libre tout seul.
+En E2E, l’API utilise le port `43100` (`TASKTIMER_TEST_PORT`) et Vite le port `45173` (`TASKTIMER_E2E_PORT`). `PERF-01` choisit automatiquement un port libre (`0`).
 
 ## 7. Résultats et analyse
 
-Cette partie résume les résultats obtenus avant et après les corrections, puis analyse la sécurité, les performances et la couverture de code.
+Cette partie présente le bilan avant/après, le détail des variantes, les preuves de sécurité, la performance et la couverture.
 
-| Tests | Réussis avant | Réussis après | Preuves |
-| --- | --- | --- | --- |
-| Tests unitaires | 3 sur 8 | 8 sur 8 | [P-06][p06], [P-10][p10] |
-| Tests API | 4 sur 17 | 17 sur 17 | [P-07][p07], [P-10][p10] |
-| Tests navigateur | 0 sur 6 | 7 sur 7 *(dont `E2E-05` visible)* | [P-08][p08], [P-11][p11] |
-| Performance | 1 sur 1 | 1 sur 1 | [P-09][p09] |
-| **Total** | **8 sur 32 (25 %)** | **33 sur 33 (100 %)** | |
+| Suite | Détail des cas / variantes | Réussis avant (`bd04726`) | Réussis après | Preuves |
+| --- | --- | --- | --- | --- |
+| Unitaires (`node:test`) | `U-01` (3) + `U-02` (5) | 3 sur 8 | 8 sur 8 | [P-06][p06], [P-10][p10] |
+| API & sécurité (`Supertest`) | `API-01..04` (4) + `API-05` (6) + `API-06` (4) + `API-07..09` (3) | 4 sur 17 | 17 sur 17 | [P-07][p07], [P-10][p10] |
+| Navigateur (`Playwright`) | `E2E-01a/01b`, `E2E-02a/02b`, `E2E-03`, `E2E-04` (2), `UI-01` (+ `E2E-05` après) | 0 sur 8 | 9 sur 9 *(8 headless + `E2E-05`)* | [P-08][p08], [P-11][p11] |
+| Performance (`autocannon`) | `PERF-01` (100 tâches, 100 requêtes, 5 connexions) | 1 sur 1 | 1 sur 1 | [P-09][p09] |
+| **Total** | | **8 sur 34 (23,5 %)** | **35 sur 35 (100 %)** | |
 
-Ma priorité, c’était la sauvegarde des tâches. Certaines tâches apparaissaient à l’écran même quand l’API renvoyait une erreur. L’API acceptait aussi des saisies invalides, comme une priorité en chiffre. Pour le test de sécurité API-05, je relève le contenu de la base avant et après chaque requête. Après correction, les six essais renvoient un code 400 et le contenu reste identique. [P-07][p07], [P-10][p10]
+**Distinction échecs bloqués vs échecs ciblés et preuves manuelles vs automatisées :** lors du premier passage E2E du 11.12 (6 tests), `E2E-01` et `E2E-02` échouaient dès la précondition de liste vide (`B-01`), si bien que `B-04` et `B-05` n’étaient alors prouvés que **manuellement** ([P-00][p00], [P-04][p04], [P-05][p05]). Après découpage indépendant (`E2E-01a/01b` et `E2E-02a/02b`), les 8 échecs initiaux de [P-08][p08] révèlent chacun directement leur anomalie cible (0 échec bloqué en précondition), confirmant de manière automatisée ce qui avait été constaté à la main. Côté API, les 4 réussites initiales étaient `API-01`, `API-04` (la route `DELETE` fonctionnait même si le bouton UI envoyait `GET`) et les 2 cas `id = "abc"` d’`API-06` ; les 13 échecs correspondaient tous aux anomalies `B-03`, `B-06`, `B-08`, `B-09`, `B-10` et à la rétrocompatibilité `API-09`.
 
-J’avais fixé la limite de 250 ms avant le test pour que la liste de 100 tâches s’affiche vite. J’ai lancé le test sur Fedora avec l’API et MongoDB sur le même poste. Le p95 était de 30,60 ms avant et de 34,36 ms après correction. La moyenne est passée de 11,49 ms à 17,15 ms. Les deux fois, j’ai reçu 100 réponses 200 sans erreur. J’ai fait un seul essai par version en local. Ça permet de vérifier le seuil, mais il faudrait refaire plusieurs essais pour comparer les deux temps. [P-09][p09]
+### 7.1 Sécurité (`API-05`) : payloads exacts et comparaison avant/après
 
-Après correction, les tests unitaires et API couvrent 96,06 % des lignes, 95 % des branches et 88,89 % des fonctions dans les fichiers backend qu’ils chargent. Ces chiffres portent sur les fichiers chargés pendant les tests. J’ai testé l’interface dans Chromium et j’ai compilé le frontend sans erreur. [P-10][p10], [P-11][p11]
+Pour chacun des 6 essais, la base contient `T1` (`title: "Lire le CDC", priority: "medium", description: "", createdAt/updatedAt: 2026-11-25T10:00:00Z`). Le test lit l’intégralité de la collection (`previous = await storedTasks()`) avant la requête, puis vérifie `assert.deepEqual(await storedTasks(), previous)` après la requête (un simple comptage ne détecterait pas une altération de champs).
+
+| Essai | Requête exacte | Corps JSON envoyé | Avant (`bd04726` — [P-07][p07]) | Après ([P-10][p10]) |
+| --- | --- | --- | --- | --- |
+| 1 | `POST /api/tasks` | `{"title":"","priority":"medium"}` | `500` (`CastError` sur `priority`), base inchangée | `400` avec `error`, `storedTasks()` identique à `previous` |
+| 2 | `PUT /api/tasks/<T1._id>` | `{"title":"","priority":"medium"}` | `500` (`CastError` sur `priority`), base inchangée | `400` avec `error`, `storedTasks()` identique à `previous` |
+| 3 | `POST /api/tasks` | `{"title":"Lire le CDC","priority":2}` | **`201` — 2e document inséré** en base (`priority: 2`) | `400` avec `error`, `storedTasks()` identique à `previous` |
+| 4 | `PUT /api/tasks/<T1._id>` | `{"title":"Lire le CDC","priority":2}` | **`200` — `T1` écrasé** (`priority: "medium" → 2`, `createdAt` changée) | `400` avec `error`, `storedTasks()` identique à `previous` |
+| 5 | `POST /api/tasks` | `{"title":"Lire le CDC","priority":"medium","description":42}` | `500`, base inchangée | `400` avec `error`, `storedTasks()` identique à `previous` |
+| 6 | `PUT /api/tasks/<T1._id>` | `{"title":"Lire le CDC","priority":"medium","description":42}` | `500`, base inchangée | `400` avec `error`, `storedTasks()` identique à `previous` |
+
+### 7.2 Performance (`PERF-01`) et couverture de code
+
+**Performance :** le seuil `p95 ≤ 250 ms` a été fixé avant exécution pour garantir une liste réactive sur 100 tâches. Le script [performance.js](../backend/tests/performance.js) collecte les 100 durées via `run.on('response', ...)` puis trie et calcule `p95 = latencies[Math.ceil(latencies.length * 0.95) - 1]` (95e temps sur 100). Toutes les mesures ont été faites sous Fedora (`AMD Ryzen 7 PRO 8840U`, Node.js `v22.23.1`, MongoDB `7.0.24`, `autocannon 8.0.0`, 100 tâches, 100 requêtes, 5 connexions) :
+
+| Version / date | Réponses 200 | Erreurs / timeouts | Moyenne | p95 (seuil ≤ 250 ms) | Statut |
+| --- | --- | --- | --- | --- | --- |
+| Avant (`bd04726`, 11.12) | 100 / 100 | 0 / 0 | 11,49 ms | **30,60 ms** | Réussi ([P-09][p09]) |
+| Après (1er essai, 11.12) | 100 / 100 | 0 / 0 | 17,15 ms | **34,36 ms** | Réussi ([P-09][p09]) |
+| Après (2e contrôle, 23.12) | 100 / 100 | 0 / 0 | 10,47 ms | **20,69 ms** | Réussi ([P-09][p09]) |
+
+Les trois mesures respectent largement le seuil (≤ 35 ms). L’écart entre les deux essais après correction (34,36 ms vs 20,69 ms) illustre la variabilité normale d’un poste local : ces mesures valident le seuil local mais ne remplacent pas un banc réseau dédié.
+
+**Couverture backend ([P-10][p10]) :** `npm run test:coverage` mesure les **5 fichiers chargés** pendant les 25 tests unitaires et API :
+
+| Fichier (`backend/src/`) | Chargé par `test:coverage` | Lignes | Branches | Fonctions | Lignes non couvertes / motif |
+| --- | --- | --- | --- | --- | --- |
+| `models/task.js` | Oui | 100,00 % | 100,00 % | 100,00 % | — |
+| `utils/validation.js` | Oui | 100,00 % | 100,00 % | 100,00 % | — |
+| `routes/tasks.js` | Oui | 98,08 % | 100,00 % | 88,89 % | Ligne 33 (`GET /:id`, hors périmètre) |
+| `services/taskService.js` | Oui | 93,94 % | 100,00 % | 85,71 % | Lignes 20–21 (`getTaskById`, hors périmètre) |
+| `server.js` | Oui | 91,30 % | 66,67 % | 100,00 % | Lignes 18–19 (`413 entity.too.large`) |
+| **Total fichiers chargés** | **5 / 7** | **96,06 %** | **95,00 %** | **88,89 %** | |
+| `db/mongo.js`, `index.js` | **Non** | — | — | — | Vérifiés par démarrage réel `node src/index.js` ([P-10][p10], [P-12][p12]) |
+
+Une couverture élevée ne garantit pas l’absence de bugs (seuls les scénarios écrits sont vérifiés, et le frontend est validé par Playwright + `npm run build`, sans couverture instrumentée).
 
 ## 8. Corrections et vérification
 
-Je présente ici, pour chacun des dix bugs trouvés, sa cause, la correction appliquée, les tests qui la valident et les fichiers modifiés.
+Je présente ici, pour chacun des dix bugs trouvés, sa cause, la correction appliquée, le test de vérification et les preuves manuelles/automatisées avant et après.
 
-| ID | Cause | Correction | Résultat | Preuves (avant / après) | Statut |
+| ID | Cause | Correction | Vérification | Preuves avant (manuel / auto) → après | Statut |
 | --- | --- | --- | --- | --- | --- |
-| B-01 | Liste chargée seulement après un clic | Charger à l’ouverture | Tâche visible au départ (E2E-01) | [P-01][p01], [P-08][p08] / [P-11][p11] | Corrigé et vérifié |
-| B-02 | Ligne ajoutée malgré l’erreur | Vérifier le titre et afficher l’erreur | Saisie et liste gardées (E2E-03) | [P-02][p02], [P-08][p08] / [P-11][p11] | Corrigé et vérifié |
-| B-03 | Priorité attendue en chiffre, ajout affiché trop tôt | Enregistrer la priorité en texte et attendre l’API | Ajout gardé après rechargement (API-02, E2E-01 et E2E-04) | [P-03][p03], [P-07][p07], [P-08][p08] / [P-10][p10], [P-11][p11] | Corrigé et vérifié |
-| B-04 | Numéro de ligne envoyé à l’API | Envoyer l’ID MongoDB et attendre l’API | Nouveau titre gardé (API-03 et E2E-02) | [P-04][p04], [P-07][p07], [P-08][p08] / [P-10][p10], [P-11][p11] | Corrigé et vérifié |
-| B-05 | Le bouton envoyait GET | Envoyer DELETE et attendre l’API | Tâche supprimée après rechargement (API-04 et E2E-02) | [P-05][p05], [P-08][p08] / [P-10][p10], [P-11][p11] | Corrigé et vérifié |
-| B-06 | Date de création changée lors de la modification | Laisser Mongoose gérer les dates | Seule updatedAt change (API-03) | [P-00][p00], [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
-| B-07 | Bouton vert, en anglais | Appliquer la charte et traduire les textes | Bouton, priorités et style corrects (UI-01) | [P-01][p01], [P-08][p08] / [P-11][p11], [P-13][p13] | Corrigé et vérifié |
-| B-08 | Toutes les saisies acceptées | Vérifier titre, priorité et description | Saisies invalides refusées, base inchangée (U-02 et API-05) | [P-00][p00], [P-06][p06], [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
-| B-09 | Existence de la tâche mal vérifiée | Renvoyer 404 pour un ID valide mais inconnu | 400 si ID mal formé, 404 si inconnu (API-06) | [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
-| B-10 | 200 renvoyé en cas d’erreur | Renvoyer 400 pour un JSON incomplet et 500 pour une panne | Bons codes et message d’erreur (API-07 et API-08) | [P-07][p07] / [P-10][p10] | Corrigé et vérifié |
+| B-01 | Liste chargée seulement au clic sur « Create task » | Appel `onMounted(loadTasks)` à l’ouverture | `E2E-01a` | [P-01][p01] / [P-08][p08] → [P-11][p11] | Corrigé et vérifié |
+| B-02 | Ligne ajoutée de façon optimiste sans valider le titre | Valider le titre avant `POST`, afficher l’erreur, garder saisie et liste | `E2E-03` | [P-02][p02] / [P-08][p08] → [P-11][p11] | Corrigé et vérifié |
+| B-03 | `priority` attendue en `Number` côté Mongoose ; UI affichait avant réponse | Passer `priority` en `String` (`low`/`medium`/`high`) et attendre la réponse `201` | `API-02`, `E2E-01b`, `E2E-04` | [P-03][p03] / [P-07][p07], [P-08][p08] → [P-10][p10], [P-11][p11] | Corrigé et vérifié |
+| B-04 | `saveEditBuggy(idx)` envoyait l’index de tableau au lieu de `_id` | Envoyer `task._id` dans `PUT /api/tasks/:id` et attendre `200` | `API-03`, `E2E-02a` | [P-00][p00], [P-04][p04] / [P-08][p08] → [P-10][p10], [P-11][p11] | Corrigé et vérifié |
+| B-05 | `deleteTaskBuggy` envoyait `GET` au lieu de `DELETE` | Envoyer `DELETE /api/tasks/:id` et attendre `204` avant retrait | `API-04`, `E2E-02b` | [P-00][p00], [P-05][p05] / [P-08][p08] → [P-10][p10], [P-11][p11] | Corrigé et vérifié |
+| B-06 | `updateTask` écrasait `data.createdAt = new Date()` | Utiliser `timestamps: true` Mongoose et `$set` limité aux champs éditables | `API-03`, `API-09` | [P-00][p00] / [P-07][p07] → [P-10][p10] | Corrigé et vérifié |
+| B-07 | Bouton vert, police Times 12 px, libellés anglais | Appliquer la charte Annexe A et traduire toute l’interface | `UI-01` | [P-01][p01] / [P-08][p08] → [P-11][p11], [P-13][p13] | Corrigé et vérifié |
+| B-08 | `validateTaskPayload` renvoyait toujours `true` | Valider titre non vide, priorité enum, description textuelle facultative | `U-02`, `API-05` | [P-00][p00] / [P-06][p06], [P-07][p07] → [P-10][p10] | Corrigé et vérifié |
+| B-09 | `PUT`/`DELETE` ne testaient pas le retour `null` de Mongoose | Renvoyer `404 {"error":"Tâche introuvable."}` si document absent | `API-06` | — / [P-07][p07] → [P-10][p10] | Corrigé et vérifié |
+| B-10 | Middleware global renvoyait `200` en cas d’erreur | Renvoyer `400` si `entity.parse.failed` et `500` pour toute erreur interne | `API-07`, `API-08` | — / [P-07][p07] → [P-10][p10] | Corrigé et vérifié |
 
-Les dix bugs ont été corrigés et vérifiés dans le commit `a0917db`, puis complétés par le scénario navigateur visible `E2E-05` et la documentation de la base de données et des fixtures dans le commit `a41413a` (et les textes d’introduction du rapport dans le commit `24de93b`). [Tests API][p10], [Tests navigateur][p11]
-
-Pour retrouver les changements, la validation est dans [validation.js](../backend/src/utils/validation.js). Les routes, les dates et les réponses d’erreur sont dans [tasks.js](../backend/src/routes/tasks.js), [task.js](../backend/src/models/task.js), [taskService.js](../backend/src/services/taskService.js) et [server.js](../backend/src/server.js). Les changements de l’écran sont dans [App.vue](../frontend/src/App.vue) et [index.html](../frontend/index.html).
+**Fichiers modifiés lors des corrections (`a0917db`, puis titre HTML dans `df68e5e`) :** [validation.js](../backend/src/utils/validation.js), [task.js](../backend/src/models/task.js), [taskService.js](../backend/src/services/taskService.js), [tasks.js](../backend/src/routes/tasks.js), [server.js](../backend/src/server.js), [App.vue](../frontend/src/App.vue) et [index.html](../frontend/index.html). Après chaque correction, l’ensemble des suites (non-régression complète : 35/35) a été relancé ([P-10][p10], [P-11][p11]).
 
 ## 9. Conclusion et bilan
 
-Je fais ici un court bilan de ce que ce travail m’a appris et de l’utilité des tests avant et après correction.
+Je fais ici un court bilan de ce que ce projet m’a apporté sur la démarche QA.
 
-J’ai compris comment l’interface et l’API travaillent ensemble. Quand j’ajoute, je modifie ou je supprime une tâche, je peux recharger la page pour vérifier que le changement a bien été enregistré. Les résultats avant et après m’ont aidé à vérifier chaque correction.
+Vérifier l’application sur les trois couches (écran, réseau HTTP et collection MongoDB) m’a permis de débusquer des faux succès invisibles à l’œil nu. Le retour sur l’évaluation à 80 % m’a aussi montré l’importance de rendre chaque test indépendant d’une anomalie en amont (`B-01`), d’isoler une cause avec des données adaptées (`B-09`) et de sécuriser explicitement le nettoyage de la base de test.
 
 ## 10. Annexes
 
-Cette dernière partie rassemble le journal de travail et les liens vers toutes les preuves enregistrées pendant les tests.
+Cette dernière partie rassemble les livrables complémentaires et toutes les preuves archivées dans le dépôt.
 
-- [Journal de travail](Journal-de-Travail_BorminKiril.xlsx)
-- Premiers essais et captures de l’ancienne version. [P-00][p00], [P-01][p01], [P-02][p02], [P-03][p03], [P-04][p04], [P-05][p05]
-- Résultats des tests avant et après correction. [P-06][p06], [P-07][p07], [P-08][p08], [P-09][p09], [P-10][p10], [P-11][p11]
-- Connexion MongoDB, appels API depuis Chromium et tâche visible après rechargement. [P-12][p12], [P-13][p13]
+- [Concept et stratégie de test (`TESTING.md`)](../TESTING.md)
+- [Journal de travail (Excel)](Journal-de-Travail_BorminKiril.xlsx) et [Journal de travail (PDF)](Journal-de-Travail_BorminKiril.pdf)
+- Premiers essais manuels et captures de la version initiale : [P-00][p00], [P-01][p01], [P-02][p02], [P-03][p03], [P-04][p04], [P-05][p05]
+- Résultats automatisés avant et après correction : [P-06][p06], [P-07][p07], [P-08][p08], [P-09][p09], [P-10][p10], [P-11][p11]
+- Contrôle MongoDB, requêtes Chromium et interface finale : [P-12][p12], [P-13][p13]
 
 [p00]: preuves/P-00-exploration.txt
 [p01]: preuves/P-01-liste-au-demarrage.png
